@@ -88,6 +88,16 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_APP_UPDATE_PROMPTED, null)
         set(value) = sp.edit { putString(KEY_APP_UPDATE_PROMPTED, value) }
 
+    private val _gameOffset = state { sp.getInt(KEY_GAME_OFFSET, 0) }
+    /** Audio sync for games, ms: positive when sound reaches the ears late (Bluetooth). */
+    val gameOffsetMs: StateFlow<Int> = _gameOffset.asStateFlow()
+
+    fun setGameOffsetMs(value: Int) {
+        val v = value.coerceIn(-300, 400)
+        sp.edit { putInt(KEY_GAME_OFFSET, v) }
+        _gameOffset.value = v
+    }
+
     var ytDlpLastCheck: Long
         get() = sp.getLong(KEY_YTDLP_LAST_CHECK, 0L)
         set(value) = sp.edit { putLong(KEY_YTDLP_LAST_CHECK, value) }
@@ -152,6 +162,7 @@ class Prefs(context: Context) {
         const val KEY_QUEUE_POSITION = "queue_position"
         const val KEY_SHUFFLE = "queue_shuffle"
         const val KEY_REPEAT = "queue_repeat"
+        const val KEY_GAME_OFFSET = "game_offset_ms"
         const val KEY_APP_UPDATE_AUTO = "app_update_auto_check"
         const val KEY_APP_UPDATE_LAST_CHECK = "app_update_last_check"
         const val KEY_APP_UPDATE_PROMPTED = "app_update_prompted_tag"

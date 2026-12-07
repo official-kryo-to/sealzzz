@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,6 +75,7 @@ import app.tokkie.ui.components.CoverImage
 import app.tokkie.ui.components.EmptyState
 import app.tokkie.ui.components.formatDuration
 import app.tokkie.ui.theme.Geist
+import app.tokkie.ui.theme.GeistMono
 import app.tokkie.ui.theme.MonoSmall
 import app.tokkie.ui.theme.hairline
 import app.tokkie.ui.theme.tokkieFieldColors
@@ -83,9 +86,8 @@ fun ArcadeScreen(
     container: AppContainer,
     contentPadding: PaddingValues,
     onOpenWrapped: () -> Unit,
-    onPlayBeatDrop: (Long, Difficulty) -> Unit,
-    onPlayRider: (Long) -> Unit,
-    onPlayGuess: () -> Unit,
+    onPlayTrack: (Game, Long, Difficulty) -> Unit,
+    onPlayLibrary: (Game) -> Unit,
     onPasteLink: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -128,42 +130,31 @@ fun ArcadeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "wrapped") { WrappedHero(month, onOpenWrapped) }
-            item(key = "label") {
-                Text("GAMES", style = MonoSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp, start = 4.dp))
-            }
-            item(key = Game.BEAT_DROP.id) {
+            item(key = "label-track") { SectionLabel("PLAY TO A TRACK") }
+            items(TRACK_GAMES, key = { it.first.id }) { (game, description) ->
                 GameCard(
-                    game = Game.BEAT_DROP,
-                    description = "Four lanes, notes on every beat Tokkie hears in your track. Hit them on the line.",
-                    best = best[Game.BEAT_DROP],
-                    glyph = { BeatDropGlyph(it) },
+                    game = game,
+                    description = description,
+                    best = best[game],
+                    glyph = { glyphFor(game, it) },
                     enabled = !lib.isNullOrEmpty(),
-                    onPlay = { picking = Game.BEAT_DROP.id },
+                    onPlay = { picking = game.id },
                 )
             }
-            item(key = Game.WAVE_RIDER.id) {
+            item(key = "label-lib") { SectionLabel("FROM YOUR LIBRARY") }
+            items(LIBRARY_GAMES, key = { it.first.id }) { (game, description) ->
+                val have = lib?.size ?: 0
+                val need = minTracksFor(game)
                 GameCard(
-                    game = Game.WAVE_RIDER,
-                    description = "Ride the waveform. Blocks land on the kick, orbs on the groove. One tap to jump.",
-                    best = best[Game.WAVE_RIDER],
-                    glyph = { RiderGlyph(it) },
-                    enabled = !lib.isNullOrEmpty(),
-                    onPlay = { picking = Game.WAVE_RIDER.id },
+                    game = game,
+                    description = if (have >= need) description else "Needs $need tracks in your library. $description",
+                    best = best[game],
+                    glyph = { glyphFor(game, it) },
+                    enabled = have >= need,
+                    onPlay = { onPlayLibrary(game) },
                 )
             }
-            item(key = Game.GUESS.id) {
-                val enough = (lib?.size ?: 0) >= Quiz.MIN_TRACKS
-                GameCard(
-                    game = Game.GUESS,
-                    description =
-                        if (enough) "Ten snippets from your library. Name the sound before the bar runs out."
-                        else "Needs ${Quiz.MIN_TRACKS} tracks in your library. Ten snippets, four choices, beat the clock.",
-                    best = best[Game.GUESS],
-                    glyph = { GuessGlyph(it) },
-                    enabled = enough,
-                    onPlay = onPlayGuess,
-                )
-            }
+            item(key = "sync") { AudioSyncCard(container) }
         }
     }
 
@@ -175,11 +166,139 @@ fun ArcadeScreen(
             onDismiss = { picking = null },
             onPick = { track, difficulty ->
                 picking = null
-                if (pickingGame == Game.BEAT_DROP) onPlayBeatDrop(track.id, difficulty) else onPlayRider(track.id)
+                onPlayTrack(pickingGame, track.id, difficulty)
             },
         )
     }
 }
+
+private val TRACK_GAMES =
+    listOf(
+        Game.BEAT_DROP to "Four lanes, notes on every beat Tokkie hears in your track. Hit them on the line.",
+        Game.WAVE_RIDER to "Ride the waveform. Blocks land on the kick, orbs on the groove. One tap to jump.",
+        Game.BEAT_STACK to "A slab sweeps edge to edge on the beat. Drop it to build a tower; line it up perfectly.",
+        Game.PULSE_DODGE to "Rings burst from the centre and hit you on the beat. Slide around the circle into the gaps.",
+        Game.BEAT_SNAKE to "Snake, but it moves on the beat and speeds up as you grow. Turn on the beat for bonus points.",
+    )
+
+private val LIBRARY_GAMES =
+    listOf(
+        Game.GUESS to "Ten snippets from your library. Name the sound before the bar runs out.",
+        Game.COVER_MATCH to "Memory with your covers. Every match plays a few seconds of the track.",
+        Game.SCRAMBLE to "Unscramble a word from the title of what's playing, against the clock.",
+    )
+
+private fun minTracksFor(game: Game) =
+    when (game) {
+        Game.GUESS -> Quiz.MIN_TRACKS
+        Game.COVER_MATCH -> COVER_MATCH_MIN_TRACKS
+        Game.SCRAMBLE -> SCRAMBLE_MIN_ROUNDS
+        else -> 1
+    }
+
+@Composable
+private fun SectionLabel(text: String) =
+    Text(text, style = MonoSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp, start = 4.dp))
+
+/** Headphones and speakers add delay; this shifts every rhythm game to match. */
+@Composable
+private fun AudioSyncCard(container: AppContainer) {
+    val offset by container.prefs.gameOffsetMs.collectAsStateWithLifecycle()
+    Column(
+        Modifier.fillMaxWidth().padding(top = 12.dp).border(hairline(), MaterialTheme.shapes.large).padding(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Audio sync", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "If hits feel late, raise it (Bluetooth often needs 150–250 ms). Beat Drop suggests a value after each run.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = { container.prefs.setGameOffsetMs(offset - 10) }, shape = MaterialTheme.shapes.small, modifier = Modifier.heightIn(min = 44.dp)) { Text("−10") }
+            Text(
+                "${if (offset > 0) "+" else ""}$offset ms",
+                fontFamily = GeistMono,
+                fontSize = 20.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedButton(onClick = { container.prefs.setGameOffsetMs(offset + 10) }, shape = MaterialTheme.shapes.small, modifier = Modifier.heightIn(min = 44.dp)) { Text("+10") }
+        }
+        if (offset != 0) {
+            TextButton(onClick = { container.prefs.setGameOffsetMs(0) }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Reset") }
+        }
+    }
+}
+
+@Composable
+private fun glyphFor(game: Game, c: Color) =
+    when (game) {
+        Game.BEAT_DROP -> BeatDropGlyph(c)
+        Game.WAVE_RIDER -> RiderGlyph(c)
+        Game.BEAT_STACK -> StackGlyph(c)
+        Game.PULSE_DODGE -> DodgeGlyph(c)
+        Game.BEAT_SNAKE -> SnakeGlyph(c)
+        Game.GUESS -> GuessGlyph(c)
+        Game.COVER_MATCH -> MatchGlyph(c)
+        Game.SCRAMBLE -> ScrambleGlyph(c)
+    }
+
+@Composable
+private fun StackGlyph(c: Color) =
+    Canvas(Modifier.fillMaxSize()) {
+        val h = size.height / 6
+        val widths = listOf(0.8f to 0.1f, 0.7f to 0.15f, 0.62f to 0.15f, 0.55f to 0.2f)
+        widths.forEachIndexed { i, (w, l) ->
+            drawRect(c, Offset(size.width * l, size.height - (i + 1) * h * 1.15f), Size(size.width * w, h), alpha = 0.55f + 0.15f * i)
+        }
+        drawRect(c, Offset(size.width * 0.4f, size.height - 5.6f * h), Size(size.width * 0.55f, h))
+    }
+
+@Composable
+private fun DodgeGlyph(c: Color) =
+    Canvas(Modifier.fillMaxSize()) {
+        val r = size.minDimension / 2
+        drawArc(c, 40f, 300f, false, topLeft = Offset(0f, 0f), size = Size(r * 2, r * 2), style = Stroke(2.dp.toPx()))
+        drawArc(c, 200f, 290f, false, topLeft = Offset(r * 0.45f, r * 0.45f), size = Size(r * 1.1f, r * 1.1f), style = Stroke(2.dp.toPx()))
+        drawCircle(c, r * 0.14f, center)
+        drawCircle(c, r * 0.1f, Offset(center.x + r * 0.78f, center.y - r * 0.1f))
+    }
+
+@Composable
+private fun SnakeGlyph(c: Color) =
+    Canvas(Modifier.fillMaxSize()) {
+        val s = size.width / 5
+        val cells = listOf(0 to 3, 1 to 3, 2 to 3, 2 to 2, 2 to 1, 3 to 1)
+        cells.forEachIndexed { i, (x, y) ->
+            drawRect(c, Offset(x * s + s * 0.1f, y * s + s * 0.1f), Size(s * 0.8f, s * 0.8f), alpha = 0.5f + 0.5f * i / cells.size)
+        }
+        drawCircle(c, s * 0.3f, Offset(4.5f * s, 1.5f * s))
+    }
+
+@Composable
+private fun MatchGlyph(c: Color) =
+    Canvas(Modifier.fillMaxSize()) {
+        val w = size.width * 0.44f
+        val h = size.height * 0.44f
+        drawRect(c, Offset(0f, 0f), Size(w, h))
+        drawRect(c, Offset(size.width - w, 0f), Size(w, h), style = Stroke(1.5f.dp.toPx()))
+        drawRect(c, Offset(0f, size.height - h), Size(w, h), style = Stroke(1.5f.dp.toPx()))
+        drawRect(c, Offset(size.width - w, size.height - h), Size(w, h))
+    }
+
+@Composable
+private fun ScrambleGlyph(c: Color) =
+    Canvas(Modifier.fillMaxSize()) {
+        val s = size.width / 3.4f
+        listOf(Offset(0f, 0.1f), Offset(1.2f, 0.4f), Offset(2.4f, 0f), Offset(0.6f, 1.6f), Offset(1.8f, 1.9f)).forEachIndexed { i, o ->
+            drawRect(c, Offset(o.x * s, o.y * s + size.height * 0.1f), Size(s, s), style = if (i % 2 == 0) androidx.compose.ui.graphics.drawscope.Fill else Stroke(1.5f.dp.toPx()))
+        }
+    }
 
 @Composable
 private fun WrappedHero(stats: WrappedStats?, onOpen: () -> Unit) {

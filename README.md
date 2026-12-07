@@ -41,10 +41,14 @@ no accounts.
   Tokkie. The repository the app checks is the `UPDATE_REPO` build field in
   `app/build.gradle.kts`; it must be public and have a published (non-pre-release) release
   whose tag is `vX.Y.Z`, which the CI workflow creates when you push such a tag.
-- **Arcade.** Three games made from your own music. *Beat Drop* is a four-lane rhythm game
-  whose notes are generated from the beats Tokkie detects in the track you pick. *Wave Rider*
-  is a one-tap runner whose blocks land exactly on the song's strong beats. *Guess the Tok* is
-  a speed quiz over short snippets of your library. Best scores are kept.
+- **Arcade.** Eight games made from your own music. Five are played to a track you pick, with
+  levels built from the beats and tempo Tokkie detects in it: *Beat Drop* (four-lane rhythm),
+  *Wave Rider* (one-tap runner), *Beat Stack* (stack slabs on the beat), *Pulse Dodge* (slip
+  through rings that hit on the beat) and *Beat Snake* (snake that moves on the beat). Three
+  use your whole library: *Guess the Tok* (speed quiz over snippets), *Cover Match* (memory
+  with your covers) and *Title Scramble* (unscramble a word from what's playing). Games run on
+  a vsync-locked loop with touch-time judging and an Audio sync setting for Bluetooth delay.
+  Best scores are kept.
 - **Tokkie Wrapped.** A tap-through story of your listening (month, year or all time): minutes,
   top tracks and artists, your listening clock and style, streaks and Arcade records, ending
   on a shareable card. It is built only from plays recorded on the phone, and can be cleared
@@ -153,6 +157,9 @@ That way nobody installs an APK that can't be updated later.
   (rankings, listening clock, streaks, game recap, periods)
 - beat detection on a synthetic kick/snare signal, chart spacing and lane rules, Beat Drop
   judgement/combo/grades, Wave Rider jumps and collisions, and Guess the Tok rounds and points
+- the smooth song clock (extrapolation, resync, sync offset), tempo and beat-grid estimation,
+  timing-offset suggestions, and the rules of Beat Stack, Pulse Dodge, Beat Snake, Cover Match
+  and Title Scramble
 - the app updater's pure logic: tag/semver parsing and ordering, the daily check rule, ABI
   APK selection, `SHA256SUMS.txt` parsing, and GitHub release JSON parsing (drafts,
   pre-releases and non-HTTPS assets are ignored)
@@ -178,7 +185,8 @@ error. The queue shows "Updating yt-dlp, then retrying once…" and the download
 app/src/main/java/app/tokkie/
   TokkieApp.kt, MainActivity.kt, AppContainer.kt  startup, share intent, dependency wiring
   ytdlp/      YtDlpManager (init + all auto-updates), YtDlpUpdateWorker, ExtractorErrors + retry
-  games/      BeatAnalysis (onset detection), Charts, Rhythm, Rider, Quiz, BeatMaps (decode + cache), GameAudio
+  games/      BeatAnalysis (onset detection), Tempo (BPM + beat grid), SongClock, Charts, Rhythm, Rider,
+              Stack, Dodge, Snake, Match, Scramble, Quiz, BeatMaps (decode + cache), GameAudio
   stats/      ListenTracker, Wrapped (pure stats engine), StatsRepository
   update/     AppUpdater (GitHub Releases check, download, verify, PackageInstaller), Releases
   download/   Links, AudioDownloader (yt-dlp command), DownloadQueue, DownloadService

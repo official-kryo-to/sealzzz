@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.3.0 — 2026-12-07
+
+### Fixed
+- **Games no longer lag.** Every track game now runs on one vsync-locked frame loop that only
+  redraws the game canvas; before, the whole screen recomposed every frame and the falling
+  notes followed the player's coarse position updates, so they stuttered. Song time is now
+  extrapolated smoothly from the frame clock and gently corrected toward the player.
+- Taps are judged at the moment your finger touched the screen, not at the next frame.
+- Beat analysis decodes faster (bulk PCM reads).
+- Guess the Tok no longer recomposes its screen every frame for the countdown bar.
+
+### Added
+- **Audio sync** (Arcade → Audio sync): shifts every rhythm game to make up for headphone or
+  Bluetooth delay. After a Beat Drop run, Tokkie tells you if you were tapping early or late
+  on average and offers to set it for you.
+- **Tempo detection**: each track's BPM and beat grid are estimated from its onsets, so games
+  can pulse, scroll and move in time with the music.
+- **Five new games**:
+  - **Beat Stack**: a slab sweeps edge to edge, touching each edge on the beat. Drop it to
+    build a tower; perfect drops keep their width (and every third one grows it back), drops
+    on the beat score double. It speeds up from floor 12.
+  - **Pulse Dodge**: rings burst out of the centre and sweep over you exactly on the song's
+    strong beats; drag to slide around the circle into each gap. Close calls score extra.
+  - **Beat Snake**: snake that moves one cell per beat (or half beat), speeds up every 12
+    food, and gives bonus points for turns made on the beat. Swipe to turn.
+  - **Cover Match**: memory with your track covers; every match plays a few seconds of it.
+  - **Title Scramble**: unscramble a word from the title of the track that's playing, against
+    a 30-second clock, with a hint after 12 seconds.
+
+### Changed
+- **Beat Drop**: beat lines scroll with the notes, the hit line pulses on the beat, lanes
+  flash when tapped, EARLY/LATE with milliseconds under each judgement, "combo broken" and a
+  Fever mode from a 30 combo, and the results show the track's tempo.
+- **Wave Rider**: the song's own onsets scroll by as a skyline, the ground ticks on the beat,
+  the rider spins through jumps with a ghost trail, orbs burst when caught, crashes shake
+  the screen, and a run ends with a short wipeout instead of cutting away.
+- The Arcade lists track games and library games separately, with all eight games.
+
 ## 1.2.0 — 2026-12-07
 
 ### Added

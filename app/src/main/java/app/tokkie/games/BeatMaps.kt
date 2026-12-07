@@ -77,6 +77,8 @@ object AudioDecoder {
         var factor = maxOf(1, rate / targetRate)
         var acc = 0f
         var accN = 0
+        var shorts = ShortArray(0)
+        var floats = FloatArray(0)
         val info = MediaCodec.BufferInfo()
         var inputDone = false
         var outputDone = false
@@ -112,9 +114,18 @@ object AudioDecoder {
                         buf.position(info.offset)
                         buf.limit(info.offset + info.size)
                         val frameCount = if (isFloat) info.size / 4 / channels else info.size / 2 / channels
+                        val count = frameCount * channels
+                        if (isFloat) {
+                            if (floats.size < count) floats = FloatArray(count)
+                            buf.asFloatBuffer().get(floats, 0, count)
+                        } else {
+                            if (shorts.size < count) shorts = ShortArray(count)
+                            buf.asShortBuffer().get(shorts, 0, count)
+                        }
                         for (i in 0 until frameCount) {
                             var sum = 0f
-                            for (c in 0 until channels) sum += if (isFloat) buf.float else buf.short / 32768f
+                            val base = i * channels
+                            for (c in 0 until channels) sum += if (isFloat) floats[base + c] else shorts[base + c] / 32768f
                             acc += sum / channels
                             if (++accN == factor) {
                                 if (size == out.size) out = out.copyOf(out.size * 2)

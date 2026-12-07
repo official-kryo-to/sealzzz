@@ -3,6 +3,8 @@ package app.tokkie.ui.arcade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import app.tokkie.ui.theme.hairline
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -166,6 +168,7 @@ fun ResultsPanel(
     newBest: Boolean,
     onRetry: () -> Unit,
     onDone: () -> Unit,
+    extra: (@Composable () -> Unit)? = null,
 ) {
     val enter = remember { Animatable(0f) }
     LaunchedEffect(Unit) { enter.animateTo(1f, tween(600)) }
@@ -199,6 +202,10 @@ fun ResultsPanel(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
+        if (extra != null) {
+            Spacer(Modifier.height(16.dp))
+            extra()
+        }
         Spacer(Modifier.height(28.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick = onDone, shape = MaterialTheme.shapes.small, modifier = Modifier.heightIn(min = 48.dp).width(130.dp)) { Text("Done") }
@@ -220,6 +227,36 @@ fun PausedOverlay(onResume: () -> Unit, onQuit: () -> Unit) {
             Button(onClick = onResume, shape = MaterialTheme.shapes.small, modifier = Modifier.heightIn(min = 48.dp).width(180.dp)) { Text("Resume") }
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = onQuit, shape = MaterialTheme.shapes.small, modifier = Modifier.heightIn(min = 48.dp).width(180.dp)) { Text("Quit") }
+        }
+    }
+}
+
+/** After a rhythm run: "you tapped 40 ms late on average", with a button to fix the sync. */
+@Composable
+fun SyncSuggestion(change: Long, current: Int, onApply: () -> Unit) {
+    var applied by remember { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().border(hairline(), MaterialTheme.shapes.medium).padding(14.dp),
+    ) {
+        Text(
+            if (change > 0) "You tapped ${change} ms late on average." else "You tapped ${-change} ms early on average.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            "Headphones and speakers add delay. Audio sync is ${current} ms now.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(
+            onClick = {
+                onApply()
+                applied = true
+            },
+            enabled = !applied,
+            shape = MaterialTheme.shapes.small,
+        ) {
+            Text(if (applied) "Applied: ${current} ms" else "Set audio sync to ${current + change} ms")
         }
     }
 }

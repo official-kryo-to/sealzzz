@@ -61,9 +61,12 @@ import app.tokkie.download.Links
 import app.tokkie.ui.add.AddDraft
 import app.tokkie.games.Difficulty
 import app.tokkie.ui.arcade.ArcadeScreen
-import app.tokkie.ui.arcade.BeatDropScreen
+import app.tokkie.stats.Game
+import app.tokkie.ui.arcade.CoverMatchScreen
 import app.tokkie.ui.arcade.GuessScreen
-import app.tokkie.ui.arcade.WaveRiderScreen
+import app.tokkie.ui.arcade.TitleScrambleScreen
+import app.tokkie.ui.arcade.TrackGameScreen
+import app.tokkie.ui.arcade.trackGameRun
 import app.tokkie.ui.wrapped.WrappedScreen
 import app.tokkie.ui.add.AddScreen
 import app.tokkie.ui.add.readClipboard
@@ -320,27 +323,36 @@ private fun TokkieNavHost(
                 container = container,
                 contentPadding = padding,
                 onOpenWrapped = { nav.navigate("wrapped") },
-                onPlayBeatDrop = { id, difficulty -> nav.navigate("play/beat/$id/${difficulty.name}") },
-                onPlayRider = { id -> nav.navigate("play/rider/$id") },
-                onPlayGuess = { nav.navigate("play/guess") },
+                onPlayTrack = { game, id, difficulty -> nav.navigate("play/track/${game.id}/$id/${difficulty.name}") },
+                onPlayLibrary = { game -> nav.navigate("play/lib/${game.id}") },
                 onPasteLink = { onPasteLink(null) },
                 onOpenSettings = { nav.navigate("settings") },
             )
         }
         composable("wrapped") { WrappedScreen(container, onClose = { nav.popBackStack() }) }
         composable(
-            "play/beat/{id}/{difficulty}",
-            arguments = listOf(navArgument("id") { type = NavType.LongType }, navArgument("difficulty") { type = NavType.StringType }),
+            "play/track/{game}/{id}/{difficulty}",
+            arguments =
+                listOf(
+                    navArgument("game") { type = NavType.StringType },
+                    navArgument("id") { type = NavType.LongType },
+                    navArgument("difficulty") { type = NavType.StringType },
+                ),
         ) { e ->
+            val game = Game.of(e.arguments?.getString("game").orEmpty())?.takeIf { it.needsTrack } ?: return@composable
             val id = e.arguments?.getLong("id") ?: return@composable
             val difficulty = Difficulty.entries.firstOrNull { it.name == e.arguments?.getString("difficulty") } ?: Difficulty.GROOVE
-            BeatDropScreen(container, id, difficulty, onExit = { nav.popBackStack() })
+            TrackGameScreen(container, game, id, difficulty, onExit = { nav.popBackStack() }) { setup -> trackGameRun(game, setup) }
         }
-        composable("play/rider/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
-            val id = e.arguments?.getLong("id") ?: return@composable
-            WaveRiderScreen(container, id, onExit = { nav.popBackStack() })
+        composable("play/lib/{game}", arguments = listOf(navArgument("game") { type = NavType.StringType })) { e ->
+            val onExit: () -> Unit = { nav.popBackStack() }
+            when (Game.of(e.arguments?.getString("game").orEmpty())) {
+                Game.GUESS -> GuessScreen(container, onExit)
+                Game.COVER_MATCH -> CoverMatchScreen(container, onExit)
+                Game.SCRAMBLE -> TitleScrambleScreen(container, onExit)
+                else -> LaunchedEffect(Unit) { onExit() }
+            }
         }
-        composable("play/guess") { GuessScreen(container, onExit = { nav.popBackStack() }) }
         composable("playlist/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
             val id = entry.arguments?.getLong("id") ?: return@composable
             PlaylistDetailScreen(

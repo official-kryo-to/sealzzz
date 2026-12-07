@@ -9,10 +9,15 @@ import java.time.ZoneId
 
 enum class WrappedPeriod(val label: String) { MONTH("This month"), YEAR("This year"), ALL("All time") }
 
-enum class Game(val id: String, val title: String) {
-    BEAT_DROP("beat_drop", "Beat Drop"),
-    WAVE_RIDER("wave_rider", "Wave Rider"),
-    GUESS("guess_the_tok", "Guess the Tok");
+enum class Game(val id: String, val title: String, val needsTrack: Boolean) {
+    BEAT_DROP("beat_drop", "Beat Drop", true),
+    WAVE_RIDER("wave_rider", "Wave Rider", true),
+    BEAT_STACK("beat_stack", "Beat Stack", true),
+    PULSE_DODGE("pulse_dodge", "Pulse Dodge", true),
+    BEAT_SNAKE("beat_snake", "Beat Snake", true),
+    GUESS("guess_the_tok", "Guess the Tok", false),
+    COVER_MATCH("cover_match", "Cover Match", false),
+    SCRAMBLE("title_scramble", "Title Scramble", false);
 
     companion object {
         fun of(id: String) = entries.firstOrNull { it.id == id }

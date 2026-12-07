@@ -41,6 +41,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -168,10 +170,14 @@ private fun GuessRun(container: AppContainer, rounds: List<QuizRound>, onRetry: 
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize()) {
         // Time left.
-        Box(Modifier.fillMaxWidth().height(2.dp).background(colors.outlineVariant)) {
-            val left = if (picked == null) 1f - elapsed.toFloat() / Quiz.SNIPPET_MS else 0f
-            Box(Modifier.fillMaxWidth(left.coerceIn(0f, 1f)).fillMaxHeight().background(colors.onSurface))
-        }
+        // Read in the draw phase only, so the countdown doesn't recompose the screen every frame.
+        Box(
+            Modifier.fillMaxWidth().height(2.dp).drawBehind {
+                drawRect(colors.outlineVariant)
+                val left = if (picked == null) 1f - elapsed.toFloat() / Quiz.SNIPPET_MS else 0f
+                drawRect(colors.onSurface, size = Size(size.width * left.coerceIn(0f, 1f), size.height))
+            }
+        )
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("ROUND ${index + 1}/${rounds.size}", style = MonoSmall, color = colors.onSurfaceVariant)

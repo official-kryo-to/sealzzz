@@ -44,9 +44,24 @@ class RhythmSession(val notes: List<Note>) {
         }
         if (best < 0) return null
         val j = Judgement.entries.first { bestDelta <= it.windowMs }
+        errorSum += t - notes[best].timeMs
+        errorCount++
+        lastErrorMs = t - notes[best].timeMs
         record(best, j)
         return best to j
     }
+
+    private var errorSum = 0L
+    private var errorCount = 0
+
+    /** Signed timing of the latest hit: negative = early, positive = late. */
+    var lastErrorMs = 0L; private set
+
+    /** Average signed timing over all hits, or null with too few hits to say. */
+    val meanErrorMs: Long? get() = if (errorCount < 10) null else errorSum / errorCount
+
+    /** A sync offset change worth suggesting after a run, or null if timing was already centred. */
+    val suggestedOffsetChange: Long? get() = meanErrorMs?.takeIf { kotlin.math.abs(it) >= 18 }
 
     /** Marks notes that passed the window as missed; returns how many were missed now. */
     fun update(t: Long): Int {
