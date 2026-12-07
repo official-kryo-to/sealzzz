@@ -11,6 +11,8 @@ import app.tokkie.playback.PlayerConnection
 import app.tokkie.playback.QueueStore
 import app.tokkie.playback.SleepTimer
 import app.tokkie.update.AppUpdater
+import app.tokkie.games.BeatMaps
+import app.tokkie.stats.StatsRepository
 import app.tokkie.ytdlp.YtDlpManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +34,8 @@ class AppContainer(context: Context) {
     val sleepTimer = SleepTimer(scope)
     val player = PlayerConnection(app, scope, queueStore)
     val appUpdater = AppUpdater(app, prefs, scope)
+    val stats = StatsRepository(database.statsDao(), database.trackDao())
+    val beatMaps = BeatMaps(app)
 
     companion object {
         @Volatile private var instance: AppContainer? = null

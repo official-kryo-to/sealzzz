@@ -164,6 +164,7 @@ fun TrackActionsHost(
                 container.player.removeTrack(deleteId)
                 scope.launch {
                     library.deleteTrack(deleteId)
+                    container.beatMaps.forget(deleteId)
                     onMessage("Track deleted")
                 }
             },

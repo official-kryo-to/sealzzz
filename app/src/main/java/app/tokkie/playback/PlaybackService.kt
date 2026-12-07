@@ -20,6 +20,7 @@ import androidx.media3.session.SessionResult
 import app.tokkie.AppContainer
 import app.tokkie.MainActivity
 import app.tokkie.R
+import app.tokkie.stats.ListenTracker
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
@@ -47,11 +48,17 @@ class PlaybackService : MediaSessionService() {
     private lateinit var player: ExoPlayer
     private val container by lazy { AppContainer.get(this) }
     private val currentId = MutableStateFlow<Long?>(null)
+    private val listens by lazy {
+        ListenTracker(System::currentTimeMillis) { event ->
+            container.scope.launch(Dispatchers.IO) { container.database.statsDao().insertListen(event) }
+        }
+    }
 
     private val saveTicker =
         object : Runnable {
             override fun run() {
                 if (::player.isInitialized && player.isPlaying) container.queueStore.savePosition(player)
+                listens.tick()
                 handler.postDelayed(this, 5_000)
             }
         }
@@ -105,6 +112,11 @@ class PlaybackService : MediaSessionService() {
                     ) {
                         container.queueStore.save(player)
                     }
+                    if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+                        val item = player.currentMediaItem
+                        listens.onItem(item?.mediaId?.toLongOrNull(), item?.mediaMetadata?.durationMs ?: 0L)
+                    }
+                    if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) listens.onPlaying(player.isPlaying)
                     if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) || events.contains(Player.EVENT_TIMELINE_CHANGED)) {
                         currentId.value = player.currentMediaItem?.mediaId?.toLongOrNull()
                     }
@@ -144,6 +156,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         handler.removeCallbacks(saveTicker)
+        listens.onPlaying(false)
         if (::player.isInitialized) container.queueStore.save(player)
         container.sleepTimer.detach()
         session?.run {

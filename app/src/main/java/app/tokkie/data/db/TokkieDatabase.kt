@@ -1,20 +1,24 @@
 package app.tokkie.data.db
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [Track::class, Playlist::class, PlaylistTrack::class],
-    version = 1,
+    entities = [Track::class, Playlist::class, PlaylistTrack::class, ListenEvent::class, GameScore::class],
+    version = 2,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class TokkieDatabase : RoomDatabase() {
     abstract fun trackDao(): TrackDao
 
     abstract fun playlistDao(): PlaylistDao
+
+    abstract fun statsDao(): StatsDao
 
     companion object {
         /** Seeds the built-in Favourites playlist with a fixed id. */

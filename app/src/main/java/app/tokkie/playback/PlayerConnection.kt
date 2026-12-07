@@ -185,6 +185,8 @@ class PlayerConnection(
         }
     }
 
+    fun pause() = withController { it.pause() }
+
     fun next() = withController { it.seekToNext() }
 
     fun previous() = withController { it.seekToPrevious() }

@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.2.0 — 2026-12-07
+
+### Added
+- **Arcade tab** with three original games built from your own library:
+  - **Beat Drop**: a four-lane rhythm game. Tokkie decodes the track, finds its beats (energy
+    and bass onset detection), and turns them into notes. Chill, Groove and Frenzy difficulty,
+    Perfect/Great/Good timing windows, combo multiplier, S–D grades.
+  - **Wave Rider**: a one-tap runner. Strong beats become blocks you must jump on the beat;
+    the rest of the rhythm becomes orbs to catch mid-air. Three lives, streak bonus.
+  - **Guess the Tok**: ten 8-second snippets from your library, four choices, faster answers
+    score more, streak bonus.
+  - Best scores per game, beat maps cached per track.
+- **Tokkie Wrapped**: a full-screen, tap-through story of your listening for this month, this
+  year or all time: minutes, top track, top five, top artist, your listening clock (hour
+  histogram and Early Bird / Night Owl type), listening style, streaks and biggest day, and
+  your Arcade records. Ends on a card you can share as an image.
+- Listening history: plays are now recorded locally (a play counts after 30 seconds or half
+  the track). Settings → Wrapped & Arcade → Clear listening history resets it and all scores.
+
 ## 1.1.0 — 2026-12-07
 
 ### Added

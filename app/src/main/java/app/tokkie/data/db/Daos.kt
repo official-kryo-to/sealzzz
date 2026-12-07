@@ -14,6 +14,7 @@ interface TrackDao {
     @Query("SELECT * FROM tracks ORDER BY addedAt DESC") fun observeAll(): Flow<List<Track>>
 
     @Query("SELECT * FROM tracks WHERE id = :id") suspend fun get(id: Long): Track?
+    @Query("SELECT * FROM tracks") suspend fun getAll(): List<Track>
 
     @Query("SELECT * FROM tracks WHERE id = :id") fun observe(id: Long): Flow<Track?>
 
@@ -103,4 +104,33 @@ interface PlaylistDao {
     suspend fun reorder(playlistId: Long, orderedTrackIds: List<Long>) {
         orderedTrackIds.forEachIndexed { index, trackId -> setPosition(playlistId, trackId, index) }
     }
+}
+
+@Dao
+interface StatsDao {
+    @Insert suspend fun insertListen(event: ListenEvent): Long
+
+    @Query("SELECT * FROM listen_events WHERE startedAt >= :from ORDER BY startedAt")
+    suspend fun listensSince(from: Long): List<ListenEvent>
+
+    @Query("SELECT COUNT(*) FROM listen_events")
+    fun observeListenCount(): Flow<Int>
+
+    @Insert suspend fun insertScore(score: GameScore): Long
+
+    @Query("SELECT * FROM game_scores WHERE playedAt >= :from ORDER BY playedAt")
+    suspend fun scoresSince(from: Long): List<GameScore>
+
+    @Query("SELECT game, NULL AS trackId, MAX(score) AS score FROM game_scores GROUP BY game")
+    fun observeBestPerGame(): Flow<List<BestScore>>
+
+    @Query("SELECT MAX(score) FROM game_scores WHERE game = :game AND trackId = :trackId")
+    suspend fun bestFor(game: String, trackId: Long): Int?
+
+    @Query("SELECT MAX(score) FROM game_scores WHERE game = :game")
+    suspend fun bestFor(game: String): Int?
+
+    @Query("DELETE FROM listen_events") suspend fun clearListens()
+
+    @Query("DELETE FROM game_scores") suspend fun clearScores()
 }

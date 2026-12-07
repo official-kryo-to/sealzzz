@@ -41,6 +41,14 @@ no accounts.
   Tokkie. The repository the app checks is the `UPDATE_REPO` build field in
   `app/build.gradle.kts`; it must be public and have a published (non-pre-release) release
   whose tag is `vX.Y.Z`, which the CI workflow creates when you push such a tag.
+- **Arcade.** Three games made from your own music. *Beat Drop* is a four-lane rhythm game
+  whose notes are generated from the beats Tokkie detects in the track you pick. *Wave Rider*
+  is a one-tap runner whose blocks land exactly on the song's strong beats. *Guess the Tok* is
+  a speed quiz over short snippets of your library. Best scores are kept.
+- **Tokkie Wrapped.** A tap-through story of your listening (month, year or all time): minutes,
+  top tracks and artists, your listening clock and style, streaks and Arcade records, ending
+  on a shareable card. It is built only from plays recorded on the phone, and can be cleared
+  in Settings.
 - **Design.** Monochrome black and white, Geist and Geist Mono type, hairline borders, small
   radii and line icons. Light and dark follow the system; wallpaper colors are optional.
 - **Offline and private.** Music, covers and the database live in the app's private storage.
@@ -141,6 +149,10 @@ That way nobody installs an APK that can't be updated later.
 - extractor-error classification, plus the update-once, retry-once rule. A network error is
   never retried, and the second failure is shown.
 - the yt-dlp schedule rules (first launch, more than 12 hours)
+- the listening tracker (when a play counts, stretch splitting) and the Wrapped engine
+  (rankings, listening clock, streaks, game recap, periods)
+- beat detection on a synthetic kick/snare signal, chart spacing and lane rules, Beat Drop
+  judgement/combo/grades, Wave Rider jumps and collisions, and Guess the Tok rounds and points
 - the app updater's pure logic: tag/semver parsing and ordering, the daily check rule, ABI
   APK selection, `SHA256SUMS.txt` parsing, and GitHub release JSON parsing (drafts,
   pre-releases and non-HTTPS assets are ignored)
@@ -166,6 +178,8 @@ error. The queue shows "Updating yt-dlp, then retrying once…" and the download
 app/src/main/java/app/tokkie/
   TokkieApp.kt, MainActivity.kt, AppContainer.kt  startup, share intent, dependency wiring
   ytdlp/      YtDlpManager (init + all auto-updates), YtDlpUpdateWorker, ExtractorErrors + retry
+  games/      BeatAnalysis (onset detection), Charts, Rhythm, Rider, Quiz, BeatMaps (decode + cache), GameAudio
+  stats/      ListenTracker, Wrapped (pure stats engine), StatsRepository
   update/     AppUpdater (GitHub Releases check, download, verify, PackageInstaller), Releases
   download/   Links, AudioDownloader (yt-dlp command), DownloadQueue, DownloadService
   playback/   PlaybackService (MediaSessionService), PlayerConnection, QueueStore, SleepTimer

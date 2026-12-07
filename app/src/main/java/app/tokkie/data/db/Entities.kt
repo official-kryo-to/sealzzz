@@ -81,3 +81,32 @@ data class PlaylistTrack(
 
 /** Row used to build playlist summaries (count + the first four covers). */
 data class PlaylistEntryCover(val playlistId: Long, val trackId: Long, val position: Int, val coverPath: String?)
+
+/**
+ * One stretch of listening to a track (from play to pause/skip). [countsAsPlay] is set on the
+ * stretch where the track crossed the "real play" mark (30 s or half the track). No foreign key:
+ * stats keep counting minutes after a track is deleted.
+ */
+@Entity(tableName = "listen_events", indices = [Index("startedAt"), Index("trackId")])
+data class ListenEvent(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val trackId: Long,
+    val startedAt: Long,
+    val listenedMs: Long,
+    val countsAsPlay: Boolean,
+)
+
+/** A finished game. [trackId] is the song it was played to, when there was one. */
+@Entity(tableName = "game_scores", indices = [Index(value = ["game", "trackId"]), Index("playedAt")])
+data class GameScore(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val game: String,
+    val trackId: Long?,
+    val score: Int,
+    /** 0..1: hit accuracy (Beat Drop), share of correct answers (Guess the Tok), orbs (Wave Rider). */
+    val accuracy: Float,
+    val maxCombo: Int,
+    val playedAt: Long = System.currentTimeMillis(),
+)
+
+data class BestScore(val game: String, val trackId: Long?, val score: Int)

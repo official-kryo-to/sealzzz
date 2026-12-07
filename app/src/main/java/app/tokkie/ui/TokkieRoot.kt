@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.QueueMusic
 import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.filled.LibraryMusic as LibraryMusicFilled
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.LibraryMusic
@@ -57,6 +59,12 @@ import app.tokkie.AppContainer
 import app.tokkie.LaunchRequest
 import app.tokkie.download.Links
 import app.tokkie.ui.add.AddDraft
+import app.tokkie.games.Difficulty
+import app.tokkie.ui.arcade.ArcadeScreen
+import app.tokkie.ui.arcade.BeatDropScreen
+import app.tokkie.ui.arcade.GuessScreen
+import app.tokkie.ui.arcade.WaveRiderScreen
+import app.tokkie.ui.wrapped.WrappedScreen
 import app.tokkie.ui.add.AddScreen
 import app.tokkie.ui.add.readClipboard
 import app.tokkie.ui.library.LibraryScreen
@@ -77,6 +85,7 @@ import kotlinx.coroutines.launch
 private enum class Tab(val route: String, val label: String, val icon: ImageVector, val selectedIcon: ImageVector) {
     Library("library", "Library", Icons.Outlined.LibraryMusic, Icons.Filled.LibraryMusicFilled),
     Playlists("playlists", "Playlists", Icons.AutoMirrored.Outlined.QueueMusic, Icons.AutoMirrored.Outlined.QueueMusic),
+    Arcade("arcade", "Arcade", Icons.Outlined.SportsEsports, Icons.Filled.SportsEsports),
     Add("add", "Add", Icons.Outlined.AddCircleOutline, Icons.Filled.AddCircle),
 }
 
@@ -184,11 +193,15 @@ fun TokkieRoot(container: AppContainer, launchRequest: LaunchRequest?, onLaunchR
 
     BackHandler(enabled = nowPlaying) { nowPlaying = false }
 
+    val entry by nav.currentBackStackEntryAsState()
+    val immersive = entry?.destination?.route?.let { it.startsWith("play/") || it == "wrapped" } == true
+    LaunchedEffect(immersive) { if (immersive) nowPlaying = false }
+
     Box(Modifier.fillMaxSize()) {
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
-                Column {
+                if (!immersive) Column {
                     AnimatedVisibility(
                         visible = player.hasMedia,
                         enter = slideInVertically { it } + fadeIn(),
@@ -208,11 +221,12 @@ fun TokkieRoot(container: AppContainer, launchRequest: LaunchRequest?, onLaunchR
                 onMessage = ::message,
                 onPasteLink = ::pasteLink,
                 onOpenTab = ::openTab,
+                immersive = immersive,
             )
         }
 
         AnimatedVisibility(
-            visible = nowPlaying && player.hasMedia,
+            visible = nowPlaying && player.hasMedia && !immersive,
             enter = slideInVertically(tween(320)) { it } + fadeIn(tween(200)),
             exit = slideOutVertically(tween(280)) { it } + fadeOut(tween(200)),
         ) {
@@ -231,6 +245,7 @@ private fun BottomNav(nav: NavHostController) {
             route.startsWith("playlist") -> Tab.Playlists
             route == Tab.Add.route -> Tab.Add
             route == Tab.Library.route -> Tab.Library
+            route == Tab.Arcade.route -> Tab.Arcade
             else -> null
         }
     val colors = MaterialTheme.colorScheme
@@ -271,8 +286,10 @@ private fun TokkieNavHost(
     onMessage: (String) -> Unit,
     onPasteLink: (Long?) -> Unit,
     onOpenTab: (Tab) -> Unit,
+    immersive: Boolean,
 ) {
-    val top = PaddingValues(top = padding.calculateTopPadding())
+    // Games and Wrapped draw edge to edge and pad themselves.
+    val top = PaddingValues(top = if (immersive) 0.dp else padding.calculateTopPadding())
     NavHost(
         navController = nav,
         startDestination = Tab.Library.route,
@@ -298,6 +315,32 @@ private fun TokkieNavHost(
             )
         }
         composable(Tab.Add.route) { AddScreen(container, draft, padding, onMessage) }
+        composable(Tab.Arcade.route) {
+            ArcadeScreen(
+                container = container,
+                contentPadding = padding,
+                onOpenWrapped = { nav.navigate("wrapped") },
+                onPlayBeatDrop = { id, difficulty -> nav.navigate("play/beat/$id/${difficulty.name}") },
+                onPlayRider = { id -> nav.navigate("play/rider/$id") },
+                onPlayGuess = { nav.navigate("play/guess") },
+                onPasteLink = { onPasteLink(null) },
+                onOpenSettings = { nav.navigate("settings") },
+            )
+        }
+        composable("wrapped") { WrappedScreen(container, onClose = { nav.popBackStack() }) }
+        composable(
+            "play/beat/{id}/{difficulty}",
+            arguments = listOf(navArgument("id") { type = NavType.LongType }, navArgument("difficulty") { type = NavType.StringType }),
+        ) { e ->
+            val id = e.arguments?.getLong("id") ?: return@composable
+            val difficulty = Difficulty.entries.firstOrNull { it.name == e.arguments?.getString("difficulty") } ?: Difficulty.GROOVE
+            BeatDropScreen(container, id, difficulty, onExit = { nav.popBackStack() })
+        }
+        composable("play/rider/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
+            val id = e.arguments?.getLong("id") ?: return@composable
+            WaveRiderScreen(container, id, onExit = { nav.popBackStack() })
+        }
+        composable("play/guess") { GuessScreen(container, onExit = { nav.popBackStack() }) }
         composable("playlist/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
             val id = entry.arguments?.getLong("id") ?: return@composable
             PlaylistDetailScreen(

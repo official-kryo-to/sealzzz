@@ -40,6 +40,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import app.tokkie.ui.components.ConfirmDialog
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +69,7 @@ fun SettingsScreen(container: AppContainer, contentPadding: PaddingValues, onBac
     val simulate by prefs.simulateExtractorFailure.collectAsStateWithLifecycle()
     val size by container.library.totalSize.collectAsStateWithLifecycle(0L)
     val scope = rememberCoroutineScope()
+    var confirmClear by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
@@ -206,6 +211,23 @@ fun SettingsScreen(container: AppContainer, contentPadding: PaddingValues, onBac
                 }
             }
 
+            item { Section("Wrapped & Arcade") }
+            item {
+                Row(
+                    Modifier.fillMaxWidth().clickable { confirmClear = true }.heightIn(min = 64.dp).padding(horizontal = 24.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Clear listening history", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "Wrapped is built from plays recorded on this phone only. This resets it and all game scores.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
             item { Section("Troubleshooting") }
             item {
                 SwitchRow(
@@ -236,6 +258,19 @@ fun SettingsScreen(container: AppContainer, contentPadding: PaddingValues, onBac
                 }
             }
         }
+    }
+
+    if (confirmClear) {
+        ConfirmDialog(
+            title = "Clear listening history?",
+            message = "Your Wrapped stats and all Arcade scores will be deleted. Your music stays.",
+            confirmLabel = "Clear",
+            onDismiss = { confirmClear = false },
+            onConfirm = {
+                confirmClear = false
+                scope.launch { container.stats.clearAll() }
+            },
+        )
     }
 }
 
