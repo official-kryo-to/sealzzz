@@ -117,7 +117,7 @@ fun TokkieRoot(container: AppContainer, launchRequest: LaunchRequest?, onLaunchR
         }
     }
 
-    /** The one-tap "Paste a TikTok link" action used by the empty states. */
+    /** The one-tap "Paste a link" action used by the empty states. */
     fun pasteLink(playlistId: Long?) {
         val urls = Links.extractUrls(readClipboard(context))
         if (urls.isNotEmpty()) {
@@ -126,7 +126,7 @@ fun TokkieRoot(container: AppContainer, launchRequest: LaunchRequest?, onLaunchR
             message(if (added > 0) "Downloading audio…" else "Already in the queue")
         } else {
             draft.playlistOverride = playlistId
-            message("Copy a TikTok link first, then paste it here")
+            message("Copy a link first, then paste it here")
         }
         openTab(Tab.Add)
     }
@@ -144,14 +144,14 @@ fun TokkieRoot(container: AppContainer, launchRequest: LaunchRequest?, onLaunchR
         onLaunchRequestHandled()
     }
 
-    // Offer a TikTok link found on the clipboard when the app comes to the foreground.
+    // Offer a media link (TikTok, YouTube, SoundCloud…) found on the clipboard when the app comes to the foreground.
     val windowInfo = LocalWindowInfo.current
     LaunchedEffect(windowInfo) {
         snapshotFlow { windowInfo.isWindowFocused }
             .filter { it }
             .collect {
                 val clip = readClipboard(context) ?: return@collect
-                val urls = Links.extractTikTokUrls(clip)
+                val urls = Links.extractMediaUrls(clip)
                 if (urls.isEmpty() || clip == container.prefs.lastOfferedClip) return@collect
                 container.prefs.lastOfferedClip = clip
                 val queued = container.downloads.jobs.value.map { it.url }.toSet()
@@ -159,7 +159,7 @@ fun TokkieRoot(container: AppContainer, launchRequest: LaunchRequest?, onLaunchR
                 if (fresh.isEmpty()) return@collect
                 val result =
                     snackbar.showSnackbar(
-                        message = if (fresh.size == 1) "TikTok link on your clipboard" else "${fresh.size} TikTok links on your clipboard",
+                        message = if (fresh.size == 1) "${Links.label(fresh.first())} link on your clipboard" else "${fresh.size} links on your clipboard",
                         actionLabel = "Add",
                         withDismissAction = true,
                         duration = SnackbarDuration.Long,

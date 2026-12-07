@@ -126,8 +126,8 @@ fun LibraryScreen(
                         EmptyState(
                             icon = Icons.Outlined.LibraryMusic,
                             title = "Your library is empty",
-                            message = "Copy a TikTok link, or share one to Tokkie from TikTok.",
-                            actionLabel = "Paste a TikTok link",
+                            message = "Copy a link from TikTok, YouTube, SoundCloud or 1,000+ other sites, or share it to Tokkie.",
+                            actionLabel = "Paste a link",
                             actionIcon = Icons.Outlined.ContentPaste,
                             onAction = onPasteLink,
                         )

@@ -39,6 +39,9 @@ sealed interface JobStatus {
 
     data class Failed(val message: String) : JobStatus
 
+    /** A playlist or album link, split into [count] queued downloads (saved to [playlistName], if any). */
+    data class Expanded(val count: Int, val playlistName: String?) : JobStatus
+
     data object Cancelled : JobStatus
 }
 
@@ -57,7 +60,7 @@ data class DownloadJob(
 
 /**
  * Sequential download queue. Several links can be queued at once; they run one at a time (gentle
- * on TikTok's rate limits) while [DownloadService] keeps the process in the foreground.
+ * on sites' rate limits) while [DownloadService] keeps the process in the foreground.
  */
 class DownloadQueue(
     private val context: Context,
@@ -136,6 +139,10 @@ class DownloadQueue(
                 return
             }
             setStatus(job.id, JobStatus.Running(0f, -1))
+            if (Links.isCollection(job.url)) {
+                expand(job)
+                return
+            }
 
             val result =
                 withExtractorRetry(
@@ -162,11 +169,38 @@ class DownloadQueue(
         }
     }
 
+    /** Lists a playlist/album and queues each entry; with no target playlist, makes one named after it. */
+    private suspend fun expand(job: DownloadJob) {
+        val listing =
+            withExtractorRetry(
+                attempt = { attemptNo ->
+                    if (attemptNo > 1) setStatus(job.id, JobStatus.Running(0f, -1))
+                    ytDlp.lock.withLock { runInterruptible(Dispatchers.IO) { downloader.list(job.url, processId(job.id)) } }
+                },
+                update = { ytDlp.update(reason = "extractor error") },
+                onRetry = { setStatus(job.id, JobStatus.UpdatingYtDlp) },
+            )
+        if (listing.urls.isEmpty()) {
+            setStatus(job.id, JobStatus.Failed("Nothing to download: the list is empty or private"))
+            return
+        }
+        var target = job.playlistId
+        var targetName: String? = null
+        if (target == null && listing.title != null) {
+            target = library.createPlaylist(listing.title)
+            targetName = listing.title
+        }
+        enqueue(listing.urls, target, job.format)
+        _jobs.update { list ->
+            list.map { if (it.id == job.id) it.copy(status = JobStatus.Expanded(listing.urls.size, targetName), title = listing.title) else it }
+        }
+    }
+
     private suspend fun attempt(job: DownloadJob, attemptNo: Int): DownloadedAudio {
         if (attemptNo == 1 && prefs.simulateExtractorFailure.value) {
             // One-shot test hook (Settings > Troubleshooting) for the update-and-retry path.
             prefs.setSimulateExtractorFailure(false)
-            throw YoutubeDLException("ERROR: [TikTok] simulated: Unable to extract webpage video data")
+            throw YoutubeDLException("ERROR: [generic] simulated: Unable to extract webpage video data")
         }
         if (attemptNo > 1) setStatus(job.id, JobStatus.Running(0f, -1))
         return ytDlp.lock.withLock {
@@ -181,7 +215,7 @@ class DownloadQueue(
     private suspend fun store(job: DownloadJob, audio: DownloadedAudio) {
         val existing = library.findExisting(audio.videoId, audio.sourceUrl)
         if (existing != null) {
-            // Same TikTok downloaded before (e.g. via a different short link): keep the original.
+            // Same video downloaded before (e.g. via a different short link): keep the original.
             audio.file.delete()
             audio.thumbnail?.delete()
             finish(job, existing, alreadyInLibrary = true)

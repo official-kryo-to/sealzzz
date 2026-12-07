@@ -40,7 +40,7 @@ enum class TrackAction(val label: String) {
     RemoveFromPlaylist("Remove from this playlist"),
     Edit("Edit details"),
     ChangeCover("Change cover"),
-    ResetCover("Use TikTok cover"),
+    ResetCover("Use original cover"),
     Delete("Delete"),
 }
 

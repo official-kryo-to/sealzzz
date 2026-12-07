@@ -12,7 +12,7 @@ import androidx.room.PrimaryKey
 )
 data class Track(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    /** Display title (TikTok sound name, or the video caption for "original sound"). */
+    /** Display title (the track name, else a cleaned-up video title or caption). */
     val title: String,
     /** Display artist (sound artist, falls back to the uploader). */
     val artist: String,
@@ -24,7 +24,7 @@ data class Track(
     val durationMs: Long = 0,
     val filePath: String,
     val fileSize: Long = 0,
-    /** Square cover cut from the TikTok thumbnail. */
+    /** Square cover cut from the source thumbnail. */
     val thumbnailPath: String? = null,
     /** User-picked cover. Wins over [thumbnailPath] when set. */
     val customCoverPath: String? = null,

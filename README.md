@@ -1,8 +1,9 @@
 # Tokkie
 
-**Paste a TikTok link, get the audio, play it from your own playlists, fully offline.**
+**Paste a link from TikTok, YouTube, SoundCloud or 1,000+ other sites, get the audio, play it from your own playlists, fully offline.**
 
-Tokkie is a small Android music app. Share a TikTok to it (or paste a link), and it saves the
+Tokkie is a small Android music app. Share a video or song to it from any app (or paste a link,
+or a whole playlist or album), and it saves the
 sound as an M4A or MP3 file with title, artist and cover embedded. Then play it in a clean
 Material 3 player with background playback, playlists and favourites. No ads, no analytics,
 no accounts.
@@ -14,9 +15,18 @@ no accounts.
 
 ## Features
 
-- **One box to add music.** Paste one or several links, share from TikTok's share sheet
-  ("Share" → "Save audio with Tokkie"), or accept the clipboard prompt when Tokkie opens with
-  a TikTok link copied. Audio only, best quality. M4A by default, MP3 under *Advanced*.
+- **One box to add music, from almost anywhere.** Paste one or several links, share from any
+  app's share sheet ("Share" → "Save audio with Tokkie"), or accept the clipboard prompt when
+  Tokkie opens with a link copied. Anything [yt-dlp supports](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)
+  works: TikTok, YouTube and YouTube Music, SoundCloud, Instagram, X, Facebook, Bandcamp,
+  Vimeo, Reddit, Twitch clips, Mixcloud, Audiomack, Bilibili and many more. Audio only, best
+  quality. M4A by default, MP3 under *Advanced*.
+- **Playlists and albums.** A YouTube or YouTube Music playlist, a SoundCloud set, a Bandcamp,
+  Mixcloud or Audiomack album/playlist is split into one download per track (up to 300); with
+  "Library only" selected it's also saved as a Tokkie playlist of the same name.
+- **Clean titles.** Real track metadata is used when the site has it (TikTok sounds, YouTube
+  Music, SoundCloud). Otherwise "Artist - Song (Official Video)" becomes *Song* by *Artist*,
+  and channel names lose " - Topic" and "VEVO".
 - **Self-updating yt-dlp.** It updates on first launch, on any app start more than 12 hours
   after the last check, and every 24 hours on Wi-Fi (WorkManager). The stable channel is the
   default; nightly is an option. Settings shows the current version and has an *Update now*
@@ -31,7 +41,7 @@ no accounts.
   number of playlists, each with a gallery cover (photo picker) or an automatic 2×2 grid
   built from its first four tracks. Reorder by drag, and add one track to several playlists.
   A built-in **Favourites** playlist always sits at the top and can't be deleted.
-- **Covers.** Each track uses its TikTok thumbnail, cropped square, as its cover. You can
+- **Covers.** Each track uses its source thumbnail, cropped square, as its cover. You can
   replace it with your own picture.
 - **Updates itself.** Settings → *App updates* checks this repository's
   [GitHub Releases](../../releases/latest), downloads the APK matching the phone's ABI,
@@ -155,7 +165,8 @@ That way nobody installs an APK that can't be updated later.
 
 `./gradlew :app:testDebugUnitTest` covers:
 
-- link extraction and TikTok detection, including share-sheet text and the clipboard
+- link extraction and site detection (known sites, clipboard offers, playlist/album pages),
+  including share-sheet text
 - extractor-error classification, plus the update-once, retry-once rule. A network error is
   never retried, and the second failure is shown.
 - the yt-dlp schedule rules (first launch, more than 12 hours)
@@ -169,6 +180,7 @@ That way nobody installs an APK that can't be updated later.
 - the app updater's pure logic: tag/semver parsing and ordering, the daily check rule, ABI
   APK selection, `SHA256SUMS.txt` parsing, and GitHub release JSON parsing (drafts,
   pre-releases and non-HTTPS assets are ignored)
+- title/artist cleanup for video titles, playlist listings, and per-site ids
 - the exact yt-dlp argument list, and parsing of its JSON result, including the TikTok
   "original sound" fallback to the caption and uploader
 - library search and sort, the auto-cover grid and duration formatting
@@ -182,7 +194,7 @@ and ffmpeg, for both M4A and MP3. Set `TOKKIE_YTDLP=/path/to/yt-dlp` and
 is served locally. Without them the test is skipped.
 
 To test the auto-update-and-retry path on a phone, turn on **Settings → Troubleshooting →
-Simulate an extractor failure**. The next download fails once with a fake TikTok extractor
+Simulate an extractor failure**. The next download fails once with a fake extractor
 error. The queue shows "Updating yt-dlp, then retrying once…" and the download then completes.
 
 ## Project layout

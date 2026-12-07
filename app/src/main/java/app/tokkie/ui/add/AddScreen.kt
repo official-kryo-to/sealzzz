@@ -129,7 +129,7 @@ fun AddScreen(container: AppContainer, draft: AddDraft, contentPadding: PaddingV
                 OutlinedTextField(
                     value = draft.text,
                     onValueChange = { draft.text = it },
-                    placeholder = { Text("Paste TikTok links — one or several") },
+                    placeholder = { Text("Paste links — TikTok, YouTube, SoundCloud, playlists, albums…") },
                     minLines = 3,
                     maxLines = 6,
                     shape = MaterialTheme.shapes.medium,
@@ -273,6 +273,7 @@ private fun JobCard(job: DownloadJob, onCancel: () -> Unit, onRetry: () -> Unit,
             Icon(
                 when (status) {
                     is JobStatus.Done -> Icons.Outlined.CheckCircle
+                    is JobStatus.Expanded -> Icons.AutoMirrored.Outlined.PlaylistAdd
                     is JobStatus.Failed -> Icons.Outlined.ErrorOutline
                     JobStatus.UpdatingYtDlp -> Icons.Outlined.Sync
                     JobStatus.Cancelled -> Icons.Outlined.Close
@@ -281,7 +282,7 @@ private fun JobCard(job: DownloadJob, onCancel: () -> Unit, onRetry: () -> Unit,
                 null,
                 tint =
                     when (status) {
-                        is JobStatus.Done -> MaterialTheme.colorScheme.onSurface
+                        is JobStatus.Done, is JobStatus.Expanded -> MaterialTheme.colorScheme.onSurface
                         is JobStatus.Failed -> MaterialTheme.colorScheme.error
                         else -> MaterialTheme.colorScheme.onSurfaceVariant
                     },
@@ -289,7 +290,7 @@ private fun JobCard(job: DownloadJob, onCancel: () -> Unit, onRetry: () -> Unit,
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f).heightIn(min = 40.dp), verticalArrangement = Arrangement.Center) {
                 Text(
-                    job.title ?: job.url.removePrefix("https://").removePrefix("www."),
+                    job.title ?: (Links.label(job.url) + " · " + job.url.substringAfter("://").substringAfter('/', "").ifEmpty { job.url }),
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -302,6 +303,9 @@ private fun JobCard(job: DownloadJob, onCancel: () -> Unit, onRetry: () -> Unit,
                             else "${status.progress.toInt()}%" + if (job.retried) " · retry" else ""
                         JobStatus.UpdatingYtDlp -> "Site changed? Updating yt-dlp, then retrying once…"
                         is JobStatus.Done -> if (status.alreadyInLibrary) "Already in your library" else "Added to your library"
+                        is JobStatus.Expanded ->
+                            "Queued ${status.count} track${if (status.count == 1) "" else "s"}" +
+                                (status.playlistName?.let { " · saved as playlist “$it”" } ?: "")
                         is JobStatus.Failed -> status.message
                         JobStatus.Cancelled -> "Cancelled"
                     }

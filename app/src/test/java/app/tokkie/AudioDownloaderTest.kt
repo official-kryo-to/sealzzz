@@ -2,6 +2,7 @@ package app.tokkie
 
 import app.tokkie.data.AudioFormat
 import app.tokkie.download.AudioDownloader
+import app.tokkie.download.MediaTitles
 import java.io.File
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
@@ -88,5 +89,56 @@ class AudioDownloaderTest {
     fun `caption cleanup`() {
         assertEquals("hello world", AudioDownloader.cleanCaption("hello #fyp world #music"))
         assertEquals("#fyp #music", AudioDownloader.cleanCaption("#fyp #music"))
+    }
+
+    @Test
+    fun `YouTube style titles become song and artist`() {
+        val music = File(tmp, "music").apply { mkdirs() }
+        val audio = File(music, "tyt.m4a").apply { writeText("x") }
+        val json =
+            """{"id": "dQw4w9WgXcQ", "extractor_key": "Youtube", "title": "Rick Astley - Never Gonna Give You Up (Official Music Video)",
+               "uploader": "RickAstleyVEVO", "duration": 213, "filepath": "${audio.absolutePath}",
+               "webpage_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"}"""
+        val r = AudioDownloader.parseResult(json, "https://youtu.be/dQw4w9WgXcQ", File(tmp, "none"), "tyt")
+        assertEquals("Never Gonna Give You Up", r.title)
+        assertEquals("Rick Astley", r.artist)
+        assertEquals("Youtube:dQw4w9WgXcQ", r.videoId) // ids are per site
+    }
+
+    @Test
+    fun `real track metadata wins and topic channels lose their suffix`() {
+        val music = File(tmp, "music").apply { mkdirs() }
+        val audio = File(music, "tym.m4a").apply { writeText("x") }
+        val json =
+            """{"id": "a1", "extractor_key": "Youtube", "title": "Espresso", "uploader": "Sabrina Carpenter - Topic",
+               "filepath": "${audio.absolutePath}", "meta_title": "Espresso"}"""
+        val r = AudioDownloader.parseResult(json, "https://music.youtube.com/watch?v=a1", File(tmp, "none"), "tym")
+        assertEquals("Espresso", r.title)
+        assertEquals("Sabrina Carpenter", r.artist)
+    }
+
+    @Test
+    fun `title cleanup`() {
+        assertEquals("Song (Remix)", MediaTitles.cleanTitle("Song (Remix) [Official Video]"))
+        assertEquals("Song (feat. B)", MediaTitles.cleanTitle("Song (feat. B) (Lyrics)"))
+        assertEquals("Song", MediaTitles.cleanTitle("Song | Official Music Video"))
+        assertEquals("Song" to "Artist", MediaTitles.split("Artist – Song (Audio)", "someone"))
+        assertEquals("Just a vlog" to "Creator", MediaTitles.split("Just a vlog", "Creator - Topic"))
+        assertEquals("Artist", MediaTitles.cleanUploader("ArtistVEVO"))
+    }
+
+    @Test
+    fun `playlist listing keeps entry links and the title`() {
+        val json =
+            """{"title": "Summer 2026", "entries": [
+                 {"url": "https://www.youtube.com/watch?v=a", "ie_key": "Youtube"},
+                 {"url": "b", "ie_key": "Youtube"},
+                 {"url": "https://www.youtube.com/watch?v=a", "ie_key": "Youtube"},
+                 {"url": "weird-id", "ie_key": "Other"},
+                 null]}"""
+        val l = AudioDownloader.parseListing(json)
+        assertEquals("Summer 2026", l.title)
+        assertEquals(listOf("https://www.youtube.com/watch?v=a", "https://www.youtube.com/watch?v=b"), l.urls)
+        assertTrue(AudioDownloader.parseListing("").urls.isEmpty())
     }
 }

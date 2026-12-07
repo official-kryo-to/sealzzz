@@ -16,7 +16,7 @@ import app.tokkie.download.Links
 import app.tokkie.ui.TokkieRoot
 import app.tokkie.ui.theme.TokkieTheme
 
-/** Single activity. Also the target of the TikTok share sheet (ACTION_SEND text/plain). */
+/** Single activity. Also the target of the share sheet (ACTION_SEND text/plain) from any app. */
 class MainActivity : ComponentActivity() {
     private val container by lazy { AppContainer.get(this) }
 

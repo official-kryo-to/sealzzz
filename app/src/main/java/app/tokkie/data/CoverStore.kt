@@ -12,7 +12,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Owns every image Tokkie keeps: square track covers cut from TikTok thumbnails and covers the user
+ * Owns every image Tokkie keeps: square track covers cut from source thumbnails and covers the user
  * picks with the photo picker. Everything lives in the app's private files dir.
  */
 class CoverStore(private val context: Context) {

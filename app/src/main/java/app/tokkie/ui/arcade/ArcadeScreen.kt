@@ -117,7 +117,7 @@ fun ArcadeScreen(
                     icon = Icons.Outlined.SportsEsports,
                     title = "Games are made from your music",
                     message = "Every level is built from the beats of a track in your library. Add one to start playing.",
-                    actionLabel = "Paste a TikTok link",
+                    actionLabel = "Paste a link",
                     actionIcon = Icons.Outlined.ContentPaste,
                     onAction = onPasteLink,
                 )

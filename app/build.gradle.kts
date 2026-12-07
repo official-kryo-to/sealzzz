@@ -38,8 +38,8 @@ android {
         applicationId = "app.tokkie"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.3.1"
+        versionCode = 6
+        versionName = "1.4.0"
         // GitHub repository whose Releases the in-app updater checks (owner/name).
         buildConfigField("String", "UPDATE_REPO", "\"official-kryo-to/sealzzz\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

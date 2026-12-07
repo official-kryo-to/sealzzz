@@ -150,7 +150,7 @@ fun SettingsScreen(container: AppContainer, contentPadding: PaddingValues, onBac
                     Spacer(Modifier.size(6.dp))
                     Text(
                         "Tokkie updates yt-dlp on first launch, on app start when the last check is over 12 hours old, " +
-                            "and every 24 hours on Wi-Fi. Nightly gets TikTok fixes sooner.",
+                            "and every 24 hours on Wi-Fi. Nightly gets site fixes sooner.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -232,7 +232,7 @@ fun SettingsScreen(container: AppContainer, contentPadding: PaddingValues, onBac
             item {
                 SwitchRow(
                     "Simulate an extractor failure",
-                    "The next download fails once with a fake TikTok extractor error, so you can watch Tokkie update yt-dlp and retry.",
+                    "The next download fails once with a fake extractor error, so you can watch Tokkie update yt-dlp and retry.",
                     simulate,
                     prefs::setSimulateExtractorFailure,
                 )

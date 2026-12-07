@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.4.0 — 2026-12-07
+
+### Added
+- **Not just TikTok any more.** Tokkie saves audio from any site yt-dlp supports: YouTube and
+  YouTube Music, SoundCloud, Instagram, X, Facebook, Bandcamp, Vimeo, Reddit, Twitch,
+  Mixcloud, Audiomack, Bilibili and many more. Share from any app or paste any link.
+- **Playlists and albums**: a YouTube/YouTube Music playlist, SoundCloud set, or Bandcamp,
+  Mixcloud or Audiomack album/playlist link queues every track (up to 300). If you're saving to
+  "Library only", it also becomes a Tokkie playlist with the same name.
+- "Open with Tokkie" now appears for links from the common media sites, and the clipboard
+  prompt offers links from them too ("YouTube link on your clipboard").
+- Download rows say which site a link is from.
+
+### Changed
+- When a site has no proper track metadata, video titles are tidied: "Artist - Song (Official
+  Video)" becomes *Song* by *Artist*; "(Lyrics)", "[Official Audio]" and the like are dropped,
+  and channel names lose " - Topic" and "VEVO". TikTok sounds work as before.
+- Track ids are now kept per site (except TikTok's, unchanged), so two sites can't collide.
+- Live streams are refused with a clear message instead of downloading forever.
+
 ## 1.3.1 — 2026-12-07
 
 ### Fixed

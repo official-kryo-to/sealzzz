@@ -252,8 +252,8 @@ fun PlaylistDetailScreen(
                             title = if (p.isBuiltIn) "No favourites yet" else "No tracks yet",
                             message =
                                 if (p.isBuiltIn) "Tap the heart on any track and it shows up here."
-                                else "Paste a TikTok link and the audio lands straight in this playlist.",
-                            actionLabel = "Paste a TikTok link",
+                                else "Paste a link (a song, or a whole playlist or album) and the audio lands straight in this playlist.",
+                            actionLabel = "Paste a link",
                             actionIcon = Icons.Outlined.ContentPaste,
                             onAction = { onPasteLink(playlistId) },
                         )

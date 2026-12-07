@@ -55,12 +55,46 @@ class AudioDownloader(private val context: Context) {
             YoutubeDL.execute(request, processId) { progress, eta, _ -> onProgress(progress, eta) }
         val json =
             response.out.lineSequence().lastOrNull { it.startsWith(RESULT_MARKER) }?.removePrefix(RESULT_MARKER)?.trim()
-                ?: throw YoutubeDLException("yt-dlp finished without reporting a file.\n${response.err}")
+                ?: throw YoutubeDLException(
+                    if ("does not pass filter" in response.out + response.err) "Live streams can't be saved; try again once it has ended"
+                    else "yt-dlp finished without reporting a file.\n${response.err}"
+                )
         return parseResult(json, url, thumbsDir, stem)
     }
 
+    /** The entries of a playlist or album page, without downloading anything. */
+    fun list(url: String, processId: String): Listing {
+        val request =
+            YoutubeDLRequest(url).addCommands(listOf("--flat-playlist", "-J", "--playlist-end", MAX_ENTRIES.toString(), "--socket-timeout", "20"))
+        val response = YoutubeDL.execute(request, processId, null)
+        return parseListing(response.out)
+    }
+
+    data class Listing(val title: String?, val urls: List<String>)
+
     companion object {
         const val RESULT_MARKER = "TOKKIE_RESULT "
+        const val MAX_ENTRIES = 300
+
+        /** Parses `yt-dlp --flat-playlist -J`: the list's title and each entry's link. */
+        fun parseListing(json: String): Listing {
+            val o = JSONObject(json.trim().ifEmpty { "{}" })
+            val entries = o.optJSONArray("entries")
+            val urls =
+                (0 until (entries?.length() ?: 0)).mapNotNull { i ->
+                    val e = entries!!.optJSONObject(i) ?: return@mapNotNull null
+                    val url = e.optString("url").takeIf { it.isNotBlank() && it != "null" } ?: e.optString("webpage_url")
+                    when {
+                        url.startsWith("http") -> url
+                        url.isNotBlank() && e.optString("ie_key") == "Youtube" -> "https://www.youtube.com/watch?v=$url"
+                        else -> null
+                    }
+                }
+                    .distinct()
+                    .take(MAX_ENTRIES)
+            val title = o.optString("title").takeIf { it.isNotBlank() && it != "null" }?.take(80)
+            return Listing(title, urls)
+        }
 
         /** TikTok's placeholder names for sounds without a real title, in common languages. */
         private const val ORIGINAL_SOUND_RAW =
@@ -100,8 +134,8 @@ class AudioDownloader(private val context: Context) {
                 "--write-thumbnail",
                 "--convert-thumbnails", "jpg",
                 "--ppa", "EmbedThumbnail+ffmpeg_o:-c:v mjpeg -vf \"$SQUARE_CROP\"",
-                // Prefer the TikTok sound's real name/artist; "original sound - xyz" falls back to
-                // the video caption and the uploader.
+                // Prefer real track metadata (a TikTok sound's name, YouTube Music, SoundCloud…);
+                // TikTok's "original sound - xyz" is treated as none.
                 "--replace-in-metadata", "track", ORIGINAL_SOUND_PATTERN, "",
                 "--parse-metadata", "%(track|)s:(?P<meta_title>.+)",
                 "--parse-metadata", "%(artist|)s:(?P<meta_artist>.+)",
@@ -110,13 +144,14 @@ class AudioDownloader(private val context: Context) {
                 "-P", "thumbnail:${thumbsDir.absolutePath}",
                 "-o", "$fileStem.%(ext)s",
                 "-o", "thumbnail:$fileStem.%(ext)s",
+                "--match-filter", "!is_live",
                 "--no-mtime",
                 "--socket-timeout", "20",
                 "-R", "3",
                 "--progress",
                 "--newline",
                 "--print",
-                "after_move:$RESULT_MARKER%(.{id,title,track,artist,uploader,channel,duration,filepath,webpage_url,meta_title,meta_artist})j",
+                "after_move:$RESULT_MARKER%(.{id,extractor_key,title,track,artist,uploader,channel,duration,filepath,webpage_url,meta_title,meta_artist})j",
             )
 
         fun parseResult(json: String, requestedUrl: String, thumbsDir: File, stem: String): DownloadedAudio {
@@ -126,24 +161,35 @@ class AudioDownloader(private val context: Context) {
             val file = File(str("filepath") ?: throw YoutubeDLException("yt-dlp did not report a file path"))
             if (!file.exists()) throw YoutubeDLException("Downloaded file is missing: ${file.name}")
             val uploader = str("uploader") ?: str("channel") ?: "Unknown"
-            val title = str("meta_title") ?: str("title")?.let(::cleanCaption) ?: file.nameWithoutExtension
-            val artist = str("meta_artist") ?: uploader
+            val pageUrl = str("webpage_url") ?: requestedUrl
+            val extractor = str("extractor_key")
+            val tiktok = extractor?.startsWith("TikTok", ignoreCase = true) ?: Links.isTikTok(pageUrl)
+            val rawTitle = str("title")
+            val (title, artist) =
+                when {
+                    str("meta_title") != null -> str("meta_title")!! to (str("meta_artist") ?: MediaTitles.cleanUploader(uploader))
+                    tiktok -> (rawTitle?.let(::cleanCaption) ?: file.nameWithoutExtension) to (str("meta_artist") ?: uploader)
+                    rawTitle != null -> MediaTitles.split(rawTitle, uploader).let { (t, a) -> t to (str("meta_artist") ?: a) }
+                    else -> file.nameWithoutExtension to (str("meta_artist") ?: MediaTitles.cleanUploader(uploader))
+                }
+            // Ids are only unique per site: TikTok's stay bare (as in earlier versions), others get the site prefixed.
+            val id = str("id")?.let { if (tiktok || extractor == null) it else "$extractor:$it" }
             val durationSec = o.optDouble("duration", 0.0).takeIf { !it.isNaN() } ?: 0.0
             val thumb =
                 thumbsDir.listFiles()?.filter { it.name.startsWith(stem) }?.maxByOrNull { it.lastModified() }
             return DownloadedAudio(
-                videoId = str("id"),
+                videoId = id,
                 title = title,
                 artist = artist,
                 uploader = uploader,
-                sourceUrl = str("webpage_url") ?: requestedUrl,
+                sourceUrl = pageUrl,
                 durationMs = (durationSec * 1000).toLong(),
                 file = file,
                 thumbnail = thumb,
             )
         }
 
-        /** TikTok captions are often a wall of hashtags; keep the words before them. */
+        /** Captions are often a wall of hashtags; keep the words around them. */
         fun cleanCaption(caption: String): String {
             val withoutTags = caption.replace(Regex("""(^|\s)#\S+"""), " ").replace(Regex("\\s+"), " ").trim()
             return withoutTags.ifEmpty { caption.trim() }.take(120)
