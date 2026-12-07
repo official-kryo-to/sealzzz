@@ -34,7 +34,7 @@ class Prefs(context: Context) {
 
     fun setThemeMode(value: ThemeMode) = putEnum(KEY_THEME, value, _theme)
 
-    private val _dynamicColor = state { sp.getBoolean(KEY_DYNAMIC, true) }
+    private val _dynamicColor = state { sp.getBoolean(KEY_DYNAMIC, false) }
     val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
 
     fun setDynamicColor(value: Boolean) {
@@ -69,6 +69,24 @@ class Prefs(context: Context) {
         sp.edit { putBoolean(KEY_SIMULATE_FAILURE, value) }
         _simulateFailure.value = value
     }
+
+    private val _appUpdateAutoCheck = state { sp.getBoolean(KEY_APP_UPDATE_AUTO, true) }
+    /** Check GitHub Releases for a newer Tokkie on launch (at most once a day). */
+    val appUpdateAutoCheck: StateFlow<Boolean> = _appUpdateAutoCheck.asStateFlow()
+
+    fun setAppUpdateAutoCheck(value: Boolean) {
+        sp.edit { putBoolean(KEY_APP_UPDATE_AUTO, value) }
+        _appUpdateAutoCheck.value = value
+    }
+
+    var appUpdateLastCheck: Long
+        get() = sp.getLong(KEY_APP_UPDATE_LAST_CHECK, 0L)
+        set(value) = sp.edit { putLong(KEY_APP_UPDATE_LAST_CHECK, value) }
+
+    /** The release tag whose launch prompt was already shown, so it is offered only once. */
+    var appUpdatePromptedTag: String?
+        get() = sp.getString(KEY_APP_UPDATE_PROMPTED, null)
+        set(value) = sp.edit { putString(KEY_APP_UPDATE_PROMPTED, value) }
 
     var ytDlpLastCheck: Long
         get() = sp.getLong(KEY_YTDLP_LAST_CHECK, 0L)
@@ -134,5 +152,8 @@ class Prefs(context: Context) {
         const val KEY_QUEUE_POSITION = "queue_position"
         const val KEY_SHUFFLE = "queue_shuffle"
         const val KEY_REPEAT = "queue_repeat"
+        const val KEY_APP_UPDATE_AUTO = "app_update_auto_check"
+        const val KEY_APP_UPDATE_LAST_CHECK = "app_update_last_check"
+        const val KEY_APP_UPDATE_PROMPTED = "app_update_prompted_tag"
     }
 }

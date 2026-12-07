@@ -38,8 +38,10 @@ android {
         applicationId = "app.tokkie"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
+        // GitHub repository whose Releases the in-app updater checks (owner/name).
+        buildConfigField("String", "UPDATE_REPO", "\"official-kryo-to/sealzzz\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }

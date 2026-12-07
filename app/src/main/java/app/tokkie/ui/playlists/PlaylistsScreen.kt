@@ -1,6 +1,7 @@
 package app.tokkie.ui.playlists
 
 import androidx.compose.foundation.clickable
+import app.tokkie.ui.theme.tokkieTopBarColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,8 +17,8 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
@@ -61,10 +62,11 @@ fun PlaylistsScreen(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             LargeTopAppBar(
+                colors = tokkieTopBarColors(),
                 title = { Text("Playlists") },
                 actions = {
-                    IconButton(onClick = { creating = true }) { Icon(Icons.Rounded.Add, "New playlist") }
-                    IconButton(onClick = onOpenSettings) { Icon(Icons.Rounded.Settings, "Settings") }
+                    IconButton(onClick = { creating = true }) { Icon(Icons.Outlined.Add, "New playlist") }
+                    IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, "Settings") }
                 },
                 scrollBehavior = scrollBehavior,
             )
@@ -145,7 +147,7 @@ private fun NewPlaylistTile(onClick: () -> Unit) {
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
         ) {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Icon(Icons.Rounded.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(8.dp))
+                Icon(Icons.Outlined.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(8.dp))
                 Text("New playlist", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
         }

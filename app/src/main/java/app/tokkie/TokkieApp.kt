@@ -17,5 +17,8 @@ class TokkieApp : Application() {
         container.ytDlp.initialize()
         container.ytDlp.autoUpdateOnLaunchIfDue()
         YtDlpUpdateWorker.schedule(this)
+
+        // Tokkie itself: a GitHub Releases check at most once a day (can be turned off).
+        container.appUpdater.onAppStart()
     }
 }

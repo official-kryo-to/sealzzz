@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.1.0 — 2026-12-07
+
+### Added
+- **Tokkie updates itself.** Settings → App updates checks this repository's GitHub Releases,
+  downloads the APK for your phone's ABI, verifies it against the release's `SHA256SUMS.txt`
+  and the installed app's signing certificate, then hands it to Android's installer. An
+  automatic check runs at most once a day when the app opens (can be turned off); a newer
+  release shows a one-time "Update" prompt.
+
+### Changed
+- New look: monochrome black/white design, Geist and Geist Mono typefaces (SIL OFL 1.1),
+  hairline borders instead of tinted surfaces, small corner radii, outlined line icons,
+  flat app bars, solid/outlined rectangular buttons, a thin custom seek bar, and neutral
+  grayscale glass on the mini player and Now Playing. Wallpaper colors (dynamic color) are
+  now off by default and remain a Settings option.
+- New flat launcher icon: a white geometric note on black, with no gradient. Themed
+  (monochrome) icon and notification icon match it.
+- Settings sections use small monospace headers; versions and timings use Geist Mono.
+
 ## 1.0.0 — 2026-12-07
 
 First release of Tokkie, a fork of [Seal](https://github.com/JunkFood02/Seal) turned into an

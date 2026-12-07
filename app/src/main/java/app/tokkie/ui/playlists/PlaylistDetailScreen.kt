@@ -1,6 +1,8 @@
 package app.tokkie.ui.playlists
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.material3.OutlinedButton
+import app.tokkie.ui.theme.tokkieTopBarColors
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -20,18 +22,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ContentPaste
-import androidx.compose.material.icons.rounded.DragHandle
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.DragHandle
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.automirrored.outlined.QueueMusic
+import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -138,12 +139,13 @@ fun PlaylistDetailScreen(
         Scaffold(
             topBar = {
                 TopAppBar(
+                    colors = tokkieTopBarColors(),
                     title = {},
-                    navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
+                    navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") } },
                     actions = {
                         if (p != null) {
                             Box {
-                                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "Playlist options") }
+                                IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, "Playlist options") }
                                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                     if (!p.isBuiltIn) {
                                         DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; renaming = true })
@@ -200,7 +202,7 @@ fun PlaylistDetailScreen(
                                 onClick = { coverPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                                 modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).semantics { contentDescription = "Change cover" },
                             ) {
-                                Icon(Icons.Rounded.Edit, null, Modifier.size(18.dp))
+                                Icon(Icons.Outlined.Edit, null, Modifier.size(18.dp))
                             }
                         }
                         Spacer(Modifier.height(20.dp))
@@ -220,20 +222,22 @@ fun PlaylistDetailScreen(
                         Spacer(Modifier.height(20.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Button(
+                                shape = MaterialTheme.shapes.small,
                                 onClick = { container.player.play(ordered, 0) },
                                 enabled = ordered.isNotEmpty(),
                                 modifier = Modifier.height(52.dp).width(140.dp),
                             ) {
-                                Icon(Icons.Rounded.PlayArrow, null)
+                                Icon(Icons.Outlined.PlayArrow, null)
                                 Spacer(Modifier.size(8.dp))
                                 Text("Play")
                             }
-                            FilledTonalButton(
+                            OutlinedButton(
+                                shape = MaterialTheme.shapes.small,
                                 onClick = { container.player.play(ordered, shuffle = true) },
                                 enabled = ordered.isNotEmpty(),
                                 modifier = Modifier.height(52.dp).width(140.dp),
                             ) {
-                                Icon(Icons.Rounded.Shuffle, null)
+                                Icon(Icons.Outlined.Shuffle, null)
                                 Spacer(Modifier.size(8.dp))
                                 Text("Shuffle")
                             }
@@ -244,13 +248,13 @@ fun PlaylistDetailScreen(
                 if (tracks != null && ordered.isEmpty()) {
                     item(key = "empty") {
                         EmptyState(
-                            icon = Icons.AutoMirrored.Rounded.QueueMusic,
+                            icon = Icons.AutoMirrored.Outlined.QueueMusic,
                             title = if (p.isBuiltIn) "No favourites yet" else "No tracks yet",
                             message =
                                 if (p.isBuiltIn) "Tap the heart on any track and it shows up here."
                                 else "Paste a TikTok link and the audio lands straight in this playlist.",
                             actionLabel = "Paste a TikTok link",
-                            actionIcon = Icons.Rounded.ContentPaste,
+                            actionIcon = Icons.Outlined.ContentPaste,
                             onAction = { onPasteLink(playlistId) },
                         )
                     }
@@ -286,7 +290,7 @@ fun PlaylistDetailScreen(
                                                 },
                                             ),
                                     ) {
-                                        Icon(Icons.Rounded.DragHandle, "Drag to reorder")
+                                        Icon(Icons.Outlined.DragHandle, "Drag to reorder")
                                     }
                                 },
                             )

@@ -12,9 +12,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DragHandle
-import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DragHandle
+import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -97,9 +97,9 @@ fun QueueSheet(container: AppContainer, onDismiss: () -> Unit) {
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
-                                if (current) Icon(Icons.Rounded.GraphicEq, "Playing", tint = MaterialTheme.colorScheme.primary)
+                                if (current) Icon(Icons.Outlined.GraphicEq, "Playing", tint = MaterialTheme.colorScheme.primary)
                                 IconButton(onClick = { container.player.removeQueueItem(index) }, modifier = Modifier.size(48.dp)) {
-                                    Icon(Icons.Rounded.Close, "Remove from queue")
+                                    Icon(Icons.Outlined.Close, "Remove from queue")
                                 }
                                 IconButton(
                                     onClick = {},
@@ -107,7 +107,7 @@ fun QueueSheet(container: AppContainer, onDismiss: () -> Unit) {
                                         Modifier.size(48.dp)
                                             .draggableHandle(onDragStarted = { dragging = true }, onDragStopped = { dragging = false }),
                                 ) {
-                                    Icon(Icons.Rounded.DragHandle, "Drag to reorder")
+                                    Icon(Icons.Outlined.DragHandle, "Drag to reorder")
                                 }
                             }
                         }

@@ -1,6 +1,7 @@
 package app.tokkie.ui.add
 
 import android.content.ClipboardManager
+import app.tokkie.ui.theme.tokkieTopBarColors
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -21,20 +22,24 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentPaste
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.HourglassTop
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.HourglassTop
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.OutlinedCard
+import app.tokkie.ui.theme.MonoMedium
+import app.tokkie.ui.theme.MonoSmall
+import app.tokkie.ui.theme.hairline
+import app.tokkie.ui.theme.tokkieCardColors
+import app.tokkie.ui.theme.tokkieFieldColors
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -112,7 +117,7 @@ fun AddScreen(container: AppContainer, draft: AddDraft, contentPadding: PaddingV
     }
 
     Scaffold(
-        topBar = { LargeTopAppBar(title = { Text("Add music") }) },
+        topBar = { LargeTopAppBar(title = { Text("Add music") }, colors = tokkieTopBarColors()) },
         contentWindowInsets = WindowInsets(0),
     ) { inner ->
         LazyColumn(
@@ -127,14 +132,16 @@ fun AddScreen(container: AppContainer, draft: AddDraft, contentPadding: PaddingV
                     placeholder = { Text("Paste TikTok links — one or several") },
                     minLines = 3,
                     maxLines = 6,
-                    shape = MaterialTheme.shapes.large,
+                    shape = MaterialTheme.shapes.medium,
+                    colors = tokkieFieldColors(),
+                    textStyle = MonoMedium,
                     trailingIcon = {
                         if (draft.text.isEmpty()) {
                             IconButton(onClick = { readClipboard(context)?.let { draft.text = it } }) {
-                                Icon(Icons.Rounded.ContentPaste, "Paste")
+                                Icon(Icons.Outlined.ContentPaste, "Paste")
                             }
                         } else {
-                            IconButton(onClick = { draft.text = "" }) { Icon(Icons.Rounded.Close, "Clear") }
+                            IconButton(onClick = { draft.text = "" }) { Icon(Icons.Outlined.Close, "Clear") }
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -149,7 +156,7 @@ fun AddScreen(container: AppContainer, draft: AddDraft, contentPadding: PaddingV
                             .padding(vertical = 12.dp, horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.AutoMirrored.Outlined.PlaylistAdd, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text("Save to", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -158,7 +165,7 @@ fun AddScreen(container: AppContainer, draft: AddDraft, contentPadding: PaddingV
                                 style = MaterialTheme.typography.bodyLarge,
                             )
                         }
-                        Icon(Icons.Rounded.ExpandMore, null)
+                        Icon(Icons.Outlined.ExpandMore, null)
                     }
                     DropdownMenu(expanded = playlistMenu, onDismissRequest = { playlistMenu = false }) {
                         DropdownMenuItem(
@@ -186,7 +193,7 @@ fun AddScreen(container: AppContainer, draft: AddDraft, contentPadding: PaddingV
                 Column {
                     TextButton(onClick = { advanced = !advanced }) {
                         Text("Advanced")
-                        Icon(if (advanced) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
+                        Icon(if (advanced) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
                     }
                     AnimatedVisibility(advanced) {
                         Column(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
@@ -216,11 +223,12 @@ fun AddScreen(container: AppContainer, draft: AddDraft, contentPadding: PaddingV
             }
             item(key = "submit") {
                 Button(
+                    shape = MaterialTheme.shapes.small,
                     onClick = ::submit,
                     enabled = urls.isNotEmpty(),
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
                 ) {
-                    Icon(Icons.Rounded.Download, null)
+                    Icon(Icons.Outlined.Download, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(10.dp))
                     Text(
                         when (urls.size) {
@@ -234,7 +242,7 @@ fun AddScreen(container: AppContainer, draft: AddDraft, contentPadding: PaddingV
             if (jobs.isNotEmpty()) {
                 item(key = "queueHeader") {
                     Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Downloads", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        Text("DOWNLOADS", style = MonoSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                         if (jobs.any { !it.isActive }) TextButton(onClick = container.downloads::clearFinished) { Text("Clear finished") }
                     }
                 }
@@ -255,24 +263,25 @@ fun AddScreen(container: AppContainer, draft: AddDraft, contentPadding: PaddingV
 @Composable
 private fun JobCard(job: DownloadJob, onCancel: () -> Unit, onRetry: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val status = job.status
-    Card(
+    OutlinedCard(
         modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = MaterialTheme.shapes.medium,
+        colors = tokkieCardColors(),
+        border = hairline(),
     ) {
         Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 when (status) {
-                    is JobStatus.Done -> Icons.Rounded.CheckCircle
-                    is JobStatus.Failed -> Icons.Rounded.ErrorOutline
-                    JobStatus.UpdatingYtDlp -> Icons.Rounded.Sync
-                    JobStatus.Cancelled -> Icons.Rounded.Close
-                    else -> Icons.Rounded.HourglassTop
+                    is JobStatus.Done -> Icons.Outlined.CheckCircle
+                    is JobStatus.Failed -> Icons.Outlined.ErrorOutline
+                    JobStatus.UpdatingYtDlp -> Icons.Outlined.Sync
+                    JobStatus.Cancelled -> Icons.Outlined.Close
+                    else -> Icons.Outlined.HourglassTop
                 },
                 null,
                 tint =
                     when (status) {
-                        is JobStatus.Done -> MaterialTheme.colorScheme.primary
+                        is JobStatus.Done -> MaterialTheme.colorScheme.onSurface
                         is JobStatus.Failed -> MaterialTheme.colorScheme.error
                         else -> MaterialTheme.colorScheme.onSurfaceVariant
                     },
@@ -306,17 +315,20 @@ private fun JobCard(job: DownloadJob, onCancel: () -> Unit, onRetry: () -> Unit,
                 if (status is JobStatus.Running || status == JobStatus.UpdatingYtDlp) {
                     Spacer(Modifier.height(8.dp))
                     val p = (status as? JobStatus.Running)?.progress ?: 0f
-                    if (p > 0f) LinearProgressIndicator(progress = { p / 100f }, modifier = Modifier.fillMaxWidth())
-                    else LinearProgressIndicator(Modifier.fillMaxWidth())
+                    val bar = Modifier.fillMaxWidth().height(2.dp)
+                    val fg = MaterialTheme.colorScheme.onSurface
+                    val bg = MaterialTheme.colorScheme.outlineVariant
+                    if (p > 0f) LinearProgressIndicator(progress = { p / 100f }, modifier = bar, color = fg, trackColor = bg, gapSize = 0.dp, drawStopIndicator = {})
+                    else LinearProgressIndicator(bar, color = fg, trackColor = bg, gapSize = 0.dp)
                 }
             }
             when {
-                job.isActive -> IconButton(onClick = onCancel, modifier = Modifier.size(48.dp)) { Icon(Icons.Rounded.Close, "Cancel") }
+                job.isActive -> IconButton(onClick = onCancel, modifier = Modifier.size(48.dp)) { Icon(Icons.Outlined.Close, "Cancel") }
                 status is JobStatus.Failed || status is JobStatus.Cancelled -> {
-                    IconButton(onClick = onRetry, modifier = Modifier.size(48.dp)) { Icon(Icons.Rounded.Refresh, "Retry") }
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) { Icon(Icons.Rounded.Close, "Dismiss") }
+                    IconButton(onClick = onRetry, modifier = Modifier.size(48.dp)) { Icon(Icons.Outlined.Refresh, "Retry") }
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) { Icon(Icons.Outlined.Close, "Dismiss") }
                 }
-                else -> IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) { Icon(Icons.Rounded.Close, "Dismiss") }
+                else -> IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) { Icon(Icons.Outlined.Close, "Dismiss") }
             }
         }
     }

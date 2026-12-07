@@ -13,15 +13,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.AddCircle
-import androidx.compose.material.icons.rounded.AddCircleOutline
-import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.automirrored.outlined.QueueMusic
+import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.LibraryMusic as LibraryMusicFilled
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -41,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -64,14 +67,17 @@ import app.tokkie.ui.playlists.PlaylistsScreen
 import app.tokkie.ui.settings.AboutScreen
 import app.tokkie.ui.settings.LicenseScreen
 import app.tokkie.ui.settings.SettingsScreen
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector, val selectedIcon: ImageVector) {
-    Library("library", "Library", Icons.Outlined.LibraryMusic, Icons.Rounded.LibraryMusic),
-    Playlists("playlists", "Playlists", Icons.AutoMirrored.Rounded.QueueMusic, Icons.AutoMirrored.Rounded.QueueMusic),
-    Add("add", "Add", Icons.Rounded.AddCircleOutline, Icons.Rounded.AddCircle),
+    Library("library", "Library", Icons.Outlined.LibraryMusic, Icons.Filled.LibraryMusicFilled),
+    Playlists("playlists", "Playlists", Icons.AutoMirrored.Outlined.QueueMusic, Icons.AutoMirrored.Outlined.QueueMusic),
+    Add("add", "Add", Icons.Outlined.AddCircleOutline, Icons.Filled.AddCircle),
 }
 
 @Composable
@@ -153,6 +159,29 @@ fun TokkieRoot(container: AppContainer, launchRequest: LaunchRequest?, onLaunchR
             }
     }
 
+    // Offer a newer Tokkie found by the daily check, once per release.
+    LaunchedEffect(Unit) {
+        container.appUpdater.state
+            .map { st -> st.latest?.takeIf { st.updateAvailable } }
+            .filterNotNull()
+            .distinctUntilChanged()
+            .collect { release ->
+                if (container.prefs.appUpdatePromptedTag == release.tag) return@collect
+                container.prefs.appUpdatePromptedTag = release.tag
+                val result =
+                    snackbar.showSnackbar(
+                        message = "Tokkie ${release.version} is available",
+                        actionLabel = "Update",
+                        withDismissAction = true,
+                        duration = SnackbarDuration.Long,
+                    )
+                if (result == SnackbarResult.ActionPerformed) {
+                    nowPlaying = false
+                    nav.navigate("settings") { launchSingleTop = true }
+                }
+            }
+    }
+
     BackHandler(enabled = nowPlaying) { nowPlaying = false }
 
     Box(Modifier.fillMaxSize()) {
@@ -204,7 +233,9 @@ private fun BottomNav(nav: NavHostController) {
             route == Tab.Library.route -> Tab.Library
             else -> null
         }
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+    val colors = MaterialTheme.colorScheme
+    HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant)
+    NavigationBar(containerColor = colors.background, tonalElevation = 0.dp) {
         Tab.entries.forEach { tab ->
             val selected = tab == current
             NavigationBarItem(
@@ -217,7 +248,15 @@ private fun BottomNav(nav: NavHostController) {
                     }
                 },
                 icon = { Icon(if (selected) tab.selectedIcon else tab.icon, null) },
-                label = { Text(tab.label) },
+                label = { Text(tab.label, style = MaterialTheme.typography.labelMedium) },
+                colors =
+                    NavigationBarItemDefaults.colors(
+                        selectedIconColor = colors.onSurface,
+                        selectedTextColor = colors.onSurface,
+                        unselectedIconColor = colors.onSurfaceVariant,
+                        unselectedTextColor = colors.onSurfaceVariant,
+                        indicatorColor = colors.surfaceContainerHigh,
+                    ),
             )
         }
     }

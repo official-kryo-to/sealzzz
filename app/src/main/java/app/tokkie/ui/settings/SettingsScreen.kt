@@ -1,6 +1,8 @@
 package app.tokkie.ui.settings
 
 import android.os.Build
+import androidx.compose.material3.OutlinedButton
+import app.tokkie.ui.theme.tokkieTopBarColors
 import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -17,12 +19,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
+import app.tokkie.ui.theme.MonoMedium
+import app.tokkie.ui.theme.MonoSmall
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
@@ -67,8 +71,9 @@ fun SettingsScreen(container: AppContainer, contentPadding: PaddingValues, onBac
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             LargeTopAppBar(
+                colors = tokkieTopBarColors(),
                 title = { Text("Settings") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") } },
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -78,6 +83,9 @@ fun SettingsScreen(container: AppContainer, contentPadding: PaddingValues, onBac
             Modifier.fillMaxSize().padding(inner),
             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp),
         ) {
+            item { Section("App updates", first = true) }
+            item { AppUpdateSection(container) }
+
             item { Section("yt-dlp") }
             item {
                 Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
@@ -88,7 +96,7 @@ fun SettingsScreen(container: AppContainer, contentPadding: PaddingValues, onBac
                             yt.version != null -> yt.version!!
                             else -> "Starting…"
                         },
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MonoMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
@@ -98,11 +106,12 @@ fun SettingsScreen(container: AppContainer, contentPadding: PaddingValues, onBac
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     yt.lastResult?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
                     }
                     Spacer(Modifier.size(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        FilledTonalButton(
+                        OutlinedButton(
+                            shape = MaterialTheme.shapes.small,
                             onClick = { scope.launch { container.ytDlp.update(reason = "manual") } },
                             enabled = !yt.updating && yt.ready,
                             modifier = Modifier.heightIn(min = 48.dp),
@@ -213,7 +222,7 @@ fun SettingsScreen(container: AppContainer, contentPadding: PaddingValues, onBac
                     Modifier.fillMaxWidth().clickable(onClick = onOpenAbout).heightIn(min = 64.dp).padding(horizontal = 24.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Rounded.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Outlined.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(20.dp))
                     Column(Modifier.weight(1f)) {
                         Text("About Tokkie", style = MaterialTheme.typography.bodyLarge)
@@ -223,7 +232,7 @@ fun SettingsScreen(container: AppContainer, contentPadding: PaddingValues, onBac
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null)
                 }
             }
         }
@@ -231,17 +240,20 @@ fun SettingsScreen(container: AppContainer, contentPadding: PaddingValues, onBac
 }
 
 @Composable
-private fun Section(title: String) {
-    Text(
-        title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 4.dp),
-    )
+private fun Section(title: String, first: Boolean = false) {
+    Column(Modifier.padding(top = if (first) 8.dp else 20.dp)) {
+        if (!first) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        Text(
+            title.uppercase(),
+            style = MonoSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 4.dp),
+        )
+    }
 }
 
 @Composable
-private fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable { onChange(!checked) }.heightIn(min = 64.dp).padding(horizontal = 24.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

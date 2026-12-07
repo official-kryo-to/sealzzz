@@ -1,6 +1,7 @@
 package app.tokkie.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,9 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.automirrored.outlined.QueueMusic
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -22,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -31,17 +31,20 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import java.io.File
 
-/** Square artwork from a local file, with a soft gradient placeholder. */
+/** Square artwork from a local file, with a flat gray placeholder and a hairline edge. */
 @Composable
 fun CoverImage(
     path: String?,
     modifier: Modifier = Modifier,
     shape: Shape = MaterialTheme.shapes.small,
-    placeholderIcon: ImageVector = Icons.Rounded.MusicNote,
+    placeholderIcon: ImageVector = Icons.Outlined.MusicNote,
     iconSize: Dp = 24.dp,
 ) {
     var failed by remember(path) { mutableStateOf(false) }
-    Box(modifier.aspectRatio(1f).clip(shape), contentAlignment = Alignment.Center) {
+    Box(
+        modifier.aspectRatio(1f).clip(shape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
+        contentAlignment = Alignment.Center,
+    ) {
         if (path == null || failed) {
             Placeholder(placeholderIcon, iconSize)
         } else {
@@ -59,12 +62,8 @@ fun CoverImage(
 @Composable
 private fun Placeholder(icon: ImageVector, iconSize: Dp) {
     val c = MaterialTheme.colorScheme
-    Box(
-        Modifier.fillMaxSize()
-            .background(Brush.linearGradient(listOf(c.primaryContainer, c.secondaryContainer))),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, null, tint = c.onPrimaryContainer.copy(alpha = 0.7f), modifier = Modifier.size(iconSize))
+    Box(Modifier.fillMaxSize().background(c.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = c.onSurfaceVariant, modifier = Modifier.size(iconSize))
     }
 }
 
@@ -81,7 +80,7 @@ fun PlaylistCover(
     isFavourites: Boolean = false,
     iconSize: Dp = 36.dp,
 ) {
-    val icon = if (isFavourites) Icons.Rounded.Favorite else Icons.AutoMirrored.Rounded.QueueMusic
+    val icon = if (isFavourites) Icons.Filled.Favorite else Icons.AutoMirrored.Outlined.QueueMusic
     when {
         customCover != null -> CoverImage(customCover, modifier, shape, icon, iconSize)
         autoCovers.isEmpty() -> CoverImage(null, modifier, shape, icon, iconSize)
@@ -96,7 +95,7 @@ fun PlaylistCover(
                                 tiles[row * 2 + col],
                                 Modifier.weight(1f),
                                 shape = androidx.compose.ui.graphics.RectangleShape,
-                                placeholderIcon = Icons.Rounded.MusicNote,
+                                placeholderIcon = Icons.Outlined.MusicNote,
                                 iconSize = iconSize / 2,
                             )
                         }

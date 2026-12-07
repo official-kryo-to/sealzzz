@@ -1,6 +1,7 @@
 package app.tokkie.ui.settings
 
 import androidx.compose.foundation.Image
+import app.tokkie.ui.theme.tokkieTopBarColors
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,9 +17,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.foundation.border
+import app.tokkie.ui.theme.GeistMono
+import app.tokkie.ui.theme.MonoMedium
+import app.tokkie.ui.theme.MonoSmall
+import app.tokkie.ui.theme.hairline
+import app.tokkie.ui.theme.tokkieCardColors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +68,7 @@ val credits =
         Credit("Kotlin & kotlinx.coroutines", "Apache-2.0", "https://kotlinlang.org"),
         Credit("Coil", "Apache-2.0", "https://github.com/coil-kt/coil"),
         Credit("Reorderable", "Apache-2.0", "https://github.com/Calvin-LL/Reorderable"),
+        Credit("Geist & Geist Mono typefaces — Vercel, with basement.studio", "SIL OFL 1.1 (bundled in assets/GEIST_OFL.txt)", "https://github.com/vercel/geist-font"),
     )
 
 @Composable
@@ -75,8 +82,9 @@ fun AboutScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenLicense
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = tokkieTopBarColors(),
                 title = { Text("About") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") } },
             )
         },
         contentWindowInsets = WindowInsets(0),
@@ -88,18 +96,18 @@ fun AboutScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenLicense
         ) {
             item {
                 Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (icon != null) Image(icon, null, Modifier.size(88.dp).clip(RoundedCornerShape(24.dp)))
+                    if (icon != null) Image(icon, null, Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)))
                     Spacer(Modifier.size(12.dp))
                     Text("Tokkie", style = MaterialTheme.typography.headlineMedium)
                     Text(
-                        "Version ${BuildConfig.VERSION_NAME}",
-                        style = MaterialTheme.typography.bodyMedium,
+                        "v${BuildConfig.VERSION_NAME}",
+                        style = MonoMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                OutlinedCard(shape = MaterialTheme.shapes.medium, colors = tokkieCardColors(), border = hairline()) {
                     Column(Modifier.padding(20.dp)) {
                         Text("Built on Seal", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.size(6.dp))
@@ -121,21 +129,22 @@ fun AboutScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenLicense
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { uri.openUri(TOKKIE_SOURCE_URL) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    OutlinedButton(onClick = { uri.openUri(TOKKIE_SOURCE_URL) }, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text("Tokkie source code")
                     }
-                    OutlinedButton(onClick = { uri.openUri(SEAL_URL) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    OutlinedButton(onClick = { uri.openUri(SEAL_URL) }, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text("Seal on GitHub")
                     }
-                    OutlinedButton(onClick = onOpenLicense, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    OutlinedButton(onClick = onOpenLicense, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text("GNU GPL v3.0 license text")
                     }
                 }
             }
             item {
                 Text(
-                    "Credits",
-                    style = MaterialTheme.typography.titleMedium,
+                    "CREDITS",
+                    style = MonoSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 12.dp),
                 )
             }
@@ -153,7 +162,7 @@ fun AboutScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenLicense
             item {
                 Text(
                     "Tokkie has no ads, analytics or accounts. The only network traffic is yt-dlp fetching " +
-                        "the links you add and checking GitHub for yt-dlp updates. Download only content you " +
+                        "the links you add, and checking GitHub Releases for yt-dlp and Tokkie updates (the Tokkie check can be turned off in Settings). Download only content you " +
                         "have the right to save.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -172,8 +181,9 @@ fun LicenseScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = tokkieTopBarColors(),
                 title = { Text("GPL v3.0") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") } },
             )
         },
         contentWindowInsets = WindowInsets(0),
@@ -186,7 +196,7 @@ fun LicenseScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
             items(paragraphs) { p ->
                 Text(
                     p.trim(),
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = GeistMono,
                     fontSize = 12.sp,
                     lineHeight = 17.sp,
                     modifier = Modifier.padding(vertical = 6.dp),

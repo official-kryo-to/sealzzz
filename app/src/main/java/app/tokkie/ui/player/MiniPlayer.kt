@@ -13,9 +13,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -24,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,12 +35,12 @@ import app.tokkie.ui.components.GlassSurface
 /** Persistent mini player above the navigation bar. Tap or swipe up to expand. */
 @Composable
 fun MiniPlayer(state: PlayerUiState, player: PlayerConnection, onExpand: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(12.dp)
     GlassSurface(
         artwork = state.artwork,
         shape = shape,
         modifier =
-            modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
     ) {
         Column(
             Modifier.clickable(onClick = onExpand).pointerInput(Unit) {
@@ -49,13 +48,13 @@ fun MiniPlayer(state: PlayerUiState, player: PlayerConnection, onExpand: () -> U
             }
         ) {
             Row(Modifier.padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                CoverImage(state.artwork, Modifier.size(48.dp), shape = MaterialTheme.shapes.small)
+                CoverImage(state.artwork, Modifier.size(44.dp), shape = MaterialTheme.shapes.small)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(state.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(state.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         state.artist,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -63,20 +62,21 @@ fun MiniPlayer(state: PlayerUiState, player: PlayerConnection, onExpand: () -> U
                 }
                 IconButton(onClick = player::togglePlayPause, modifier = Modifier.size(52.dp)) {
                     Icon(
-                        if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        if (state.isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
                         if (state.isPlaying) "Pause" else "Play",
                         modifier = Modifier.size(30.dp),
                     )
                 }
                 IconButton(onClick = player::next, enabled = state.hasNext, modifier = Modifier.size(52.dp)) {
-                    Icon(Icons.Rounded.SkipNext, "Next", modifier = Modifier.size(28.dp))
+                    Icon(Icons.Outlined.SkipNext, "Next", modifier = Modifier.size(28.dp))
                 }
             }
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                 LinearProgressIndicator(
                     progress = { if (state.durationMs > 0) (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f },
-                    modifier = Modifier.fillMaxWidth().height(2.dp),
-                    trackColor = Color.Transparent,
+                    modifier = Modifier.fillMaxWidth().height(1.dp),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    trackColor = MaterialTheme.colorScheme.outlineVariant,
                     drawStopIndicator = {},
                     gapSize = 0.dp,
                 )

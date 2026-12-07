@@ -1,12 +1,6 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- note stem + flag -->
-    <path android:fillColor="#FFFFFFFF"
-        android:pathData="M52,32 L52,62.5 C50.3,61.6 48.3,61 46,61 C39.9,61 35,65 35,70 C35,75 39.9,79 46,79 C52.1,79 57,75 57,70 L57,44 C61.5,47.5 66,48.5 70,48 L70,41 C64,41.5 58.5,37.5 57,32 Z" />
-    <!-- sound wave bars -->
-    <path android:fillColor="#CCFFFFFF"
-        android:pathData="M64,56 L64,56 a2.5,2.5 0,0 1,5 0 L69,72 a2.5,2.5 0,0 1,-5 0 Z" />
-    <path android:fillColor="#99FFFFFF"
-        android:pathData="M72,60 a2.5,2.5 0,0 1,5 0 L77,68 a2.5,2.5 0,0 1,-5 0 Z" />
+    <!-- flat geometric eighth note: round head, straight stem, square flag -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M33,70 a11,11 0 1,1 22,0 a11,11 0 1,1 -22,0 Z M49,30 L55,30 L55,70 L49,70 Z M55,30 L74,30 L74,38 L55,38 Z" />
 </vector>

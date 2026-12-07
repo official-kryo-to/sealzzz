@@ -10,10 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -70,7 +70,7 @@ fun TrackRow(
                     color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f),
                     modifier = Modifier.size(56.dp),
                 ) {
-                    Icon(Icons.Rounded.GraphicEq, "Now playing", tint = Color.White, modifier = Modifier.padding(16.dp))
+                    Icon(Icons.Outlined.GraphicEq, "Now playing", tint = Color.White, modifier = Modifier.padding(16.dp))
                 }
             }
         }
@@ -93,14 +93,14 @@ fun TrackRow(
         }
         IconButton(onClick = onFavorite, modifier = Modifier.size(48.dp)) {
             Icon(
-                if (track.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                if (track.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                 contentDescription = if (track.isFavorite) "Remove from Favourites" else "Add to Favourites",
                 tint = if (track.isFavorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Box {
             IconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.MoreVert, contentDescription = "More")
+                Icon(Icons.Outlined.MoreVert, contentDescription = "More")
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 for (action in actions) {

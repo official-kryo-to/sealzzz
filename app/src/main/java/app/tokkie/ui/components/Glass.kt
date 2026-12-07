@@ -11,7 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
@@ -19,17 +22,20 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import java.io.File
 
+/** Desaturates artwork so translucent surfaces stay neutral gray, never tinted. */
+private val Grayscale = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+
 /**
- * A light "frosted glass" surface: the artwork, heavily blurred (Android 12+), under a
- * translucent tint and a hairline border. Cheap: one blurred image layer, no live backdrop.
+ * Neutral frosted surface: the artwork blurred and desaturated (Android 12+) under a mostly opaque
+ * background, finished with a 1 dp hairline. One blurred image layer, no live backdrop.
  */
 @Composable
 fun GlassSurface(
     artwork: String?,
     shape: Shape,
     modifier: Modifier = Modifier,
-    tint: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    tintAlpha: Float = 0.78f,
+    tint: Color = MaterialTheme.colorScheme.background,
+    tintAlpha: Float = 0.86f,
     blurRadius: Dp = 40.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -37,13 +43,14 @@ fun GlassSurface(
         modifier
             .clip(shape)
             .background(tint)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), shape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
     ) {
         if (artwork != null && Build.VERSION.SDK_INT >= 31) {
             AsyncImage(
                 model = File(artwork),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                colorFilter = Grayscale,
                 modifier = Modifier.matchParentSize().blur(blurRadius),
             )
             Box(Modifier.matchParentSize().background(tint.copy(alpha = tintAlpha)))
@@ -52,27 +59,24 @@ fun GlassSurface(
     }
 }
 
-/** Full-screen blurred artwork backdrop for Now Playing. */
+/** Full-screen backdrop for Now Playing: plain background with a faint grayscale haze of the cover. */
 @Composable
 fun BlurredBackdrop(artwork: String?, modifier: Modifier = Modifier) {
-    val base = MaterialTheme.colorScheme.surface
+    val base = MaterialTheme.colorScheme.background
     Box(modifier.fillMaxSize().background(base)) {
         if (artwork != null && Build.VERSION.SDK_INT >= 31) {
             AsyncImage(
                 model = File(artwork),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().blur(80.dp),
-                alpha = 0.55f,
+                colorFilter = Grayscale,
+                modifier = Modifier.fillMaxSize().blur(90.dp),
+                alpha = 0.22f,
             )
         }
         Box(
             Modifier.fillMaxSize()
-                .background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(base.copy(alpha = 0.35f), base.copy(alpha = 0.75f), base.copy(alpha = 0.95f))
-                    )
-                )
+                .background(Brush.verticalGradient(listOf(base.copy(alpha = 0.2f), base.copy(alpha = 0.85f), base)))
         )
     }
 }

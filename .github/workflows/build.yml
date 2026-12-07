@@ -87,6 +87,9 @@ jobs:
             cp "app/build/outputs/apk/release/app-$abi-release.apk" "dist/Tokkie-$VERSION-$abi.apk"
           done
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          # Release notes: this version's CHANGELOG section (shown in the app as "What's new").
+          awk -v v="$VERSION" '$0 ~ "^## "v"( |$)" {on=1; next} on && /^## / {exit} on {print}' CHANGELOG.md > release-notes.md
+          [ -s release-notes.md ] || echo "Tokkie $VERSION" > release-notes.md
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
@@ -100,7 +103,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: Tokkie ${{ github.ref_name }}
-          body_path: CHANGELOG.md
+          body_path: release-notes.md
           files: dist/*
 
       - name: Refresh rolling latest-build pre-release

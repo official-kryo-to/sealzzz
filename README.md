@@ -33,8 +33,19 @@ no accounts.
   A built-in **Favourites** playlist always sits at the top and can't be deleted.
 - **Covers.** Each track uses its TikTok thumbnail, cropped square, as its cover. You can
   replace it with your own picture.
+- **Updates itself.** Settings → *App updates* checks this repository's
+  [GitHub Releases](../../releases/latest), downloads the APK matching the phone's ABI,
+  verifies it against the release's `SHA256SUMS.txt` and Tokkie's own signing certificate,
+  and opens Android's install confirmation. An automatic check runs at most once a day on
+  launch (it can be turned off). The first update asks you to allow "Install unknown apps" for
+  Tokkie. The repository the app checks is the `UPDATE_REPO` build field in
+  `app/build.gradle.kts`; it must be public and have a published (non-pre-release) release
+  whose tag is `vX.Y.Z`, which the CI workflow creates when you push such a tag.
+- **Design.** Monochrome black and white, Geist and Geist Mono type, hairline borders, small
+  radii and line icons. Light and dark follow the system; wallpaper colors are optional.
 - **Offline and private.** Music, covers and the database live in the app's private storage.
-  The only network traffic is yt-dlp fetching your links and GitHub for yt-dlp updates.
+  The only network traffic is yt-dlp fetching your links, and GitHub Releases for yt-dlp and
+  Tokkie updates.
 
 ## Download
 
@@ -130,6 +141,9 @@ That way nobody installs an APK that can't be updated later.
 - extractor-error classification, plus the update-once, retry-once rule. A network error is
   never retried, and the second failure is shown.
 - the yt-dlp schedule rules (first launch, more than 12 hours)
+- the app updater's pure logic: tag/semver parsing and ordering, the daily check rule, ABI
+  APK selection, `SHA256SUMS.txt` parsing, and GitHub release JSON parsing (drafts,
+  pre-releases and non-HTTPS assets are ignored)
 - the exact yt-dlp argument list, and parsing of its JSON result, including the TikTok
   "original sound" fallback to the caption and uploader
 - library search and sort, the auto-cover grid and duration formatting
@@ -152,6 +166,7 @@ error. The queue shows "Updating yt-dlp, then retrying once…" and the download
 app/src/main/java/app/tokkie/
   TokkieApp.kt, MainActivity.kt, AppContainer.kt  startup, share intent, dependency wiring
   ytdlp/      YtDlpManager (init + all auto-updates), YtDlpUpdateWorker, ExtractorErrors + retry
+  update/     AppUpdater (GitHub Releases check, download, verify, PackageInstaller), Releases
   download/   Links, AudioDownloader (yt-dlp command), DownloadQueue, DownloadService
   playback/   PlaybackService (MediaSessionService), PlayerConnection, QueueStore, SleepTimer
   data/       Room (Track, Playlist, PlaylistTrack), LibraryRepository, CoverStore, Prefs
@@ -163,11 +178,25 @@ the audio download options (extract audio, embed metadata, square-cropped embedd
 thumbnail). The rest is new or rewritten for a music-first app. Seal's video, subtitle,
 cookie, template and custom-command features were removed.
 
+## Releasing an update
+
+1. Bump `versionCode` and `versionName` in `app/build.gradle.kts` and add a CHANGELOG entry.
+2. Commit, then tag and push: `git tag v1.2.0 && git push origin v1.2.0`.
+3. CI builds and signs the APKs and publishes the GitHub release with `SHA256SUMS.txt`.
+   Installed copies find it on their next daily check or via *Check for updates*.
+
+Updates only install over a build signed with the same key, so every release must be signed
+with the keystore described above.
+
 ## License
 
 GNU General Public License v3.0. See [LICENSE](LICENSE). The app shows the license and
 credits under **Settings → About**.
 
 Copyright © Seal contributors (original work) and Tokkie contributors (modifications).
+
+The bundled Geist and Geist Mono fonts (`app/src/main/res/font/`) are © 2023 Vercel, in
+collaboration with basement.studio, under the SIL Open Font License 1.1
+(`app/src/main/assets/GEIST_OFL.txt`).
 
 Only download content you have the right to save.

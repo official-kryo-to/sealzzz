@@ -1,6 +1,8 @@
 package app.tokkie.ui.library
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.OutlinedButton
+import app.tokkie.ui.theme.tokkieTopBarColors
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,28 +14,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentPaste
-import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.automirrored.outlined.Sort
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Button
+import app.tokkie.ui.theme.MonoSmall
+import app.tokkie.ui.theme.tokkieFieldColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -106,9 +108,10 @@ fun LibraryScreen(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             topBar = {
                 LargeTopAppBar(
+                    colors = tokkieTopBarColors(),
                     title = { Text("Library") },
                     actions = {
-                        IconButton(onClick = onOpenSettings) { Icon(Icons.Rounded.Settings, "Settings") }
+                        IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, "Settings") }
                     },
                     scrollBehavior = scrollBehavior,
                 )
@@ -121,11 +124,11 @@ fun LibraryScreen(
                 all.isEmpty() ->
                     Box(Modifier.fillMaxSize().padding(inner).padding(contentPadding), contentAlignment = Alignment.Center) {
                         EmptyState(
-                            icon = Icons.Rounded.LibraryMusic,
+                            icon = Icons.Outlined.LibraryMusic,
                             title = "Your library is empty",
                             message = "Copy a TikTok link, or share one to Tokkie from TikTok.",
                             actionLabel = "Paste a TikTok link",
-                            actionIcon = Icons.Rounded.ContentPaste,
+                            actionIcon = Icons.Outlined.ContentPaste,
                             onAction = onPasteLink,
                         )
                     }
@@ -148,28 +151,30 @@ fun LibraryScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                FilledTonalButton(
+                                Button(
+                                    shape = MaterialTheme.shapes.small,
                                     onClick = { container.player.play(shown, 0) },
                                     enabled = shown.isNotEmpty(),
                                     modifier = Modifier.height(48.dp),
                                 ) {
-                                    Icon(Icons.Rounded.PlayArrow, null, Modifier.size(20.dp))
+                                    Icon(Icons.Outlined.PlayArrow, null, Modifier.size(20.dp))
                                     Spacer(Modifier.size(8.dp))
                                     Text("Play")
                                 }
-                                FilledTonalButton(
+                                OutlinedButton(
+                                    shape = MaterialTheme.shapes.small,
                                     onClick = { container.player.play(shown, shuffle = true) },
                                     enabled = shown.isNotEmpty(),
                                     modifier = Modifier.height(48.dp),
                                 ) {
-                                    Icon(Icons.Rounded.Shuffle, null, Modifier.size(20.dp))
+                                    Icon(Icons.Outlined.Shuffle, null, Modifier.size(20.dp))
                                     Spacer(Modifier.size(8.dp))
                                     Text("Shuffle")
                                 }
                                 Spacer(Modifier.weight(1f))
                                 Text(
                                     trackCountLabel(shown.size),
-                                    style = MaterialTheme.typography.labelLarge,
+                                    style = MonoSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
@@ -205,33 +210,28 @@ fun LibraryScreen(
 private fun SearchAndSort(query: String, onQuery: (String) -> Unit, sort: LibrarySort, onSort: (LibrarySort) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        TextField(
+        OutlinedTextField(
             value = query,
             onValueChange = onQuery,
             placeholder = { Text("Search title or artist") },
-            leadingIcon = { Icon(Icons.Rounded.Search, null) },
+            leadingIcon = { Icon(Icons.Outlined.Search, null) },
             trailingIcon = {
-                if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Rounded.Close, "Clear search") }
+                if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Outlined.Close, "Clear search") }
             },
             singleLine = true,
-            shape = CircleShape,
-            colors =
-                TextFieldDefaults.colors(
-                    focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                    unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                    disabledIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                ),
-            modifier = Modifier.weight(1f).height(56.dp),
+            shape = MaterialTheme.shapes.medium,
+            colors = tokkieFieldColors(),
+            modifier = Modifier.weight(1f),
         )
         Box {
             IconButton(onClick = { menu = true }, modifier = Modifier.padding(start = 4.dp).size(56.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.Sort, "Sort: ${sort.label}")
+                Icon(Icons.AutoMirrored.Outlined.Sort, "Sort: ${sort.label}")
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 LibrarySort.entries.forEach { option ->
                     DropdownMenuItem(
                         text = { Text(option.label) },
-                        trailingIcon = { if (option == sort) Icon(Icons.Rounded.Check, null) },
+                        trailingIcon = { if (option == sort) Icon(Icons.Outlined.Check, null) },
                         onClick = {
                             menu = false
                             onSort(option)
