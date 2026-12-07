@@ -1,169 +1,173 @@
-<div align="center">
+# Tokkie
 
-<img width="" src="fastlane/metadata/android/en-US/images/icon.png"  width=160 height=160  align="center">
+**Paste a TikTok link, get the audio, play it from your own playlists, fully offline.**
 
-# Seal
+Tokkie is a small Android music app. Share a TikTok to it (or paste a link), and it saves the
+sound as an M4A or MP3 file with title, artist and cover embedded. Then play it in a clean
+Material 3 player with background playback, playlists and favourites. No ads, no analytics,
+no accounts.
 
-### Video/Audio Downloader for Android
+> Tokkie is a fork of [Seal](https://github.com/JunkFood02/Seal) by JunkFood02 and
+> contributors, and is licensed under the GPLv3 like Seal. It is **not** affiliated with or
+> endorsed by the Seal project. As Seal's README asks of derivatives, it uses its own name,
+> application id (`app.tokkie`), package and icon. The full Seal history is kept in this repository.
 
+## Features
 
-English
-&nbsp;&nbsp;| &nbsp;&nbsp;
-<a href="https://github.com/JunkFood02/Seal/blob/main/translations/README-zh_Hans.md">简体中文</a>
-&nbsp;&nbsp;| &nbsp;&nbsp;
-<a href="https://github.com/JunkFood02/Seal/blob/main/translations/README-zh_Hant.md">繁體中文</a>
-&nbsp;&nbsp;| &nbsp;&nbsp;
-<a href="https://github.com/JunkFood02/Seal/blob/main/translations/README-ar.md">العربية</a>
-&nbsp;&nbsp;| &nbsp;&nbsp;
-<a href="https://github.com/JunkFood02/Seal/blob/main/translations/README-pt.md">Portuguese</a>
-&nbsp;&nbsp;| &nbsp;&nbsp;
-<a href="https://github.com/JunkFood02/Seal/blob/main/translations/README-ua.md">Українська</a>
-&nbsp;&nbsp;| &nbsp;&nbsp;
-<a href="https://github.com/JunkFood02/Seal/blob/main/translations/README-th.md">ภาษาไทย</a>
-&nbsp;&nbsp;| &nbsp;&nbsp;
-<a href="https://github.com/JunkFood02/Seal/blob/main/translations/README-fa.md">فارسی</a>
-&nbsp;&nbsp;| &nbsp;&nbsp;
-<a href="https://github.com/JunkFood02/Seal/blob/main/translations/README-it.md">Italiano</a>
-&nbsp;&nbsp;| &nbsp;&nbsp;
-<a href="https://github.com/JunkFood02/Seal/blob/main/translations/README-az.md">Azərbaycanca</a>
-&nbsp;&nbsp;| &nbsp;&nbsp;
-<a href="https://github.com/JunkFood02/Seal/blob/main/translations/README-ru.md">Русский</a>
-&nbsp;&nbsp;| &nbsp;&nbsp;
-<a href="https://github.com/JunkFood02/Seal/blob/main/translations/README-sr.md">Српски</a>
-&nbsp;&nbsp;| &nbsp;&nbsp;
-<a href="https://github.com/JunkFood02/Seal/blob/main/translations/README-ja.md">日本語</a>
-&nbsp;&nbsp;| &nbsp;&nbsp;
-<a href="https://github.com/JunkFood02/Seal/blob/main/translations/README-id.md">Indonesia</a>
-&nbsp;&nbsp;| &nbsp;&nbsp;
-<a href="https://github.com/JunkFood02/Seal/blob/main/translations/README-hi.md">हिंदी</a>
-&nbsp;&nbsp;| &nbsp;&nbsp;
-<a href="https://github.com/JunkFood02/Seal/blob/main/translations/README-bn.md">বাংলা</a>
+- **One box to add music.** Paste one or several links, share from TikTok's share sheet
+  ("Share" → "Save audio with Tokkie"), or accept the clipboard prompt when Tokkie opens with
+  a TikTok link copied. Audio only, best quality. M4A by default, MP3 under *Advanced*.
+- **Self-updating yt-dlp.** It updates on first launch, on any app start more than 12 hours
+  after the last check, and every 24 hours on Wi-Fi (WorkManager). The stable channel is the
+  default; nightly is an option. Settings shows the current version and has an *Update now*
+  button. When a download fails with an extractor error, Tokkie updates yt-dlp once and
+  retries once before showing the error.
+- **Built-in player** (Media3 ExoPlayer and MediaSessionService). It plays in the background
+  with a notification, lock-screen controls, headset and Bluetooth buttons, and a heart button
+  in the notification. It has a mini player, a full Now Playing screen (cover, seek bar,
+  shuffle, repeat off/all/one, favourite) and a queue you can reorder or trim. A sleep timer
+  is included. Queue and position survive process death and are restored on relaunch.
+- **Library and playlists.** Search, and sort by recent, title or artist. You can have any
+  number of playlists, each with a gallery cover (photo picker) or an automatic 2×2 grid
+  built from its first four tracks. Reorder by drag, and add one track to several playlists.
+  A built-in **Favourites** playlist always sits at the top and can't be deleted.
+- **Covers.** Each track uses its TikTok thumbnail, cropped square, as its cover. You can
+  replace it with your own picture.
+- **Offline and private.** Music, covers and the database live in the app's private storage.
+  The only network traffic is yt-dlp fetching your links and GitHub for yt-dlp updates.
 
+## Download
 
+Signed APKs are on the [Releases](../../releases) page:
 
-[![F-Droid](https://img.shields.io/f-droid/v/com.junkfood.seal?color=b4eb12&label=F-Droid&logo=fdroid&logoColor=1f78d2)](https://f-droid.org/en/packages/com.junkfood.seal)
-[![GitHub release (latest by date)](https://img.shields.io/github/v/release/JunkFood02/Seal?color=black&label=Stable&logo=github)](https://github.com/JunkFood02/Seal/releases/latest/)
-[![GitHub release (latest by date including pre-releases)](https://img.shields.io/github/v/release/JunkFood02/Seal?include_prereleases&label=Preview&logo=Github)](https://github.com/JunkFood02/Seal/releases/)
-[![Keep a Changelog](https://img.shields.io/badge/Changelog-lightgray?style=flat&color=gray&logo=keep-a-changelog)](https://github.com/JunkFood02/Seal/blob/main/CHANGELOG.md)
-[![GitHub all releases](https://img.shields.io/github/downloads/JunkFood02/Seal/total?label=Downloads&logo=github)](https://github.com/JunkFood02/Seal/releases/)
-[![GitHub Repo stars](https://img.shields.io/github/stars/JunkFood02/Seal?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPHN2ZyBoZWlnaHQ9IjI0IiB2aWV3Qm94PSIwIC05NjAgOTYwIDk2MCIgd2lkdGg9IjI0IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgogIDxwYXRoIGQ9Im0zNTQtMjQ3IDEyNi03NiAxMjYgNzctMzMtMTQ0IDExMS05Ni0xNDYtMTMtNTgtMTM2LTU4IDEzNS0xNDYgMTMgMTExIDk3LTMzIDE0M1pNMjMzLTgwbDY1LTI4MUw4MC01NTBsMjg4LTI1IDExMi0yNjUgMTEyIDI2NSAyODggMjUtMjE4IDE4OSA2NSAyODEtMjQ3LTE0OUwyMzMtODBabTI0Ny0zNTBaIiBzdHlsZT0iZmlsbDogcmdiKDI0NSwgMjI3LCA2Nik7Ii8%2BCjwvc3ZnPg%3D%3D&color=%23f8e444)](https://github.com/JunkFood02/Seal/stargazers)
-[![Supported-Sites](https://img.shields.io/badge/Sites-9cf?style=flat&logo=data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPHN2ZyBoZWlnaHQ9IjI0cHgiIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjI0cHgiIGZpbGw9IiNGRkZGRkYiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHBhdGggZD0iTTAgMGgyNHYyNEgwVjB6IiBmaWxsPSJub25lIi8+CiAgPHBhdGggZD0iTTExLjk5IDJDNi40NyAyIDIgNi40OCAyIDEyczQuNDcgMTAgOS45OSAxMEMxNy41MiAyMiAyMiAxNy41MiAyMiAxMlMxNy41MiAyIDExLjk5IDJ6bTYuOTMgNmgtMi45NWMtLjMyLTEuMjUtLjc4LTIuNDUtMS4zOC0zLjU2IDEuODQuNjMgMy4zNyAxLjkxIDQuMzMgMy41NnpNMTIgNC4wNGMuODMgMS4yIDEuNDggMi41MyAxLjkxIDMuOTZoLTMuODJjLjQzLTEuNDMgMS4wOC0yLjc2IDEuOTEtMy45NnpNNC4yNiAxNEM0LjEgMTMuMzYgNCAxMi42OSA0IDEycy4xLTEuMzYuMjYtMmgzLjM4Yy0uMDguNjYtLjE0IDEuMzItLjE0IDJzLjA2IDEuMzQuMTQgMkg0LjI2em0uODIgMmgyLjk1Yy4zMiAxLjI1Ljc4IDIuNDUgMS4zOCAzLjU2LTEuODQtLjYzLTMuMzctMS45LTQuMzMtMy41NnptMi45NS04SDUuMDhjLjk2LTEuNjYgMi40OS0yLjkzIDQuMzMtMy41NkM4LjgxIDUuNTUgOC4zNSA2Ljc1IDguMDMgOHpNMTIgMTkuOTZjLS44My0xLjItMS40OC0yLjUzLTEuOTEtMy45NmgzLjgyYy0uNDMgMS40My0xLjA4IDIuNzYtMS45MSAzLjk2ek0xNC4zNCAxNEg5LjY2Yy0uMDktLjY2LS4xNi0xLjMyLS4xNi0ycy4wNy0xLjM1LjE2LTJoNC42OGMuMDkuNjUuMTYgMS4zMi4xNiAycy0uMDcgMS4zNC0uMTYgMnptLjI1IDUuNTZjLjYtMS4xMSAxLjA2LTIuMzEgMS4zOC0zLjU2aDIuOTVjLS45NiAxLjY1LTIuNDkgMi45My00LjMzIDMuNTZ6TTE2LjM2IDE0Yy4wOC0uNjYuMTQtMS4zMi4xNC0ycy0uMDYtMS4zNC0uMTQtMmgzLjM4Yy4xNi42NC4yNiAxLjMxLjI2IDJzLS4xIDEuMzYtLjI2IDJoLTMuMzh6IiBzdHlsZT0iZmlsbDogcmdiKDE2MiwgMTk4LCAyMzQpOyIvPgo8L3N2Zz4=&label=Supported)](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)
-[![Telegram Channel](https://img.shields.io/badge/Telegram-Seal-blue?style=flat&logo=telegram)](https://t.me/seal_app)
-[![Matrix](https://img.shields.io/matrix/seal-space%3Amatrix.org?server_fqdn=matrix.org&style=flat&logo=element&label=Matrix&color=%230DBD8B)
-](https://matrix.to/#/#seal-space:matrix.org)
+| File | For |
+|---|---|
+| `Tokkie-<version>-universal.apk` | Any ARM phone (arm64-v8a + armeabi-v7a) |
+| `Tokkie-<version>-arm64-v8a.apk` | Almost all phones from 2017 on (smaller) |
+| `Tokkie-<version>-armeabi-v7a.apk` | Older 32-bit phones |
 
+The release signing certificate's SHA-256 is:
+`d9386c97a2465d1f585ac78cb70bd5cef02682bd711092b881f5958228c06c92`
 
-</div>
+Requires Android 8.0 (API 26) or newer. It targets API 37 (Android 17).
 
+## Build
 
-## 📱 Screenshots
+Requirements: JDK 21, and the Android SDK with **platform 37.2** (`platforms;android-37.2`)
+and **build-tools 36.1.0**.
 
-<div align="center">
-<div>
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg" width="30%" />
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg" width="30%" />
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg" width="30%" />
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg" width="30%" />
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.jpg" width="30%" />
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.jpg" width="30%" />
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.jpg" width="30%" />
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.jpg" width="30%" />
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/9.jpg" width="30%" />
-</div>
-</div>
+```bash
+git clone https://github.com/official-kryo-to/sealzzz.git tokkie && cd tokkie
+echo "sdk.dir=$ANDROID_HOME" > local.properties          # or set ANDROID_HOME
+./gradlew :app:assembleDebug                               # debug APKs, app id app.tokkie.debug
+./gradlew :app:testDebugUnitTest                           # unit + Robolectric tests
+./gradlew :app:assembleRelease                             # signed release (needs a keystore, see below)
+```
 
-<br>
+Outputs land in `app/build/outputs/apk/<type>/`: `app-universal-*.apk`,
+`app-arm64-v8a-*.apk` and `app-armeabi-v7a-*.apk`.
 
-## 📖 Features
+Toolchain: Gradle 9.9.3 (wrapper), Android Gradle Plugin 9.5.3 with built-in Kotlin, Kotlin 2.5.0,
+Compose BOM 2026.12.00, Media3 1.11.1, Room 2.8.5, WorkManager 2.12.0, and youtubedl-android 0.18.1
+(the same yt-dlp/Python/FFmpeg bundle Seal uses).
 
-- Download videos and audio files from video platforms supported by [yt-dlp](https://github.com/yt-dlp/yt-dlp) (formerly youtube-dl).
+## Signing
 
-- Embed metadata and video thumbnail into extracted audio files supported by [mutagen](https://github.com/quodlibet/mutagen).
+### Keystore
 
-- Download all videos in the playlist with one click.
+The release keystore was generated with:
 
-- Use embedded [aria2c](https://github.com/aria2/aria2) as external downloader for all your downloads.
+```bash
+keytool -genkeypair -v -keystore keystore/tokkie-release.jks -storetype PKCS12 \
+  -alias tokkie -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Tokkie, O=Tokkie, C=US"
+```
 
-- Embed subtitles into the downloaded videos.
+It is **not** committed. Keep `tokkie-release.jks` and its password somewhere safe, such as a
+password manager plus an offline backup. Every future update must be signed with the same key,
+or Android refuses to install it over the old version.
 
-- Execute custom yt-dlp commands with templates.
+### Local release builds
 
-- Manage in-app downloads and custom command templates.
+Create `keystore.properties` in the project root. It is git-ignored.
 
-- Easy to use and user-friendly.
+```properties
+storeFile=keystore/tokkie-release.jks
+storePassword=<password>
+keyAlias=tokkie
+keyPassword=<password>
+```
 
-- [Material Design 3](https://m3.material.io/) style UI, with dynamic color theme.
+Without it, `assembleRelease` produces unsigned APKs. You can also pass
+`TOKKIE_KEYSTORE_FILE`, `TOKKIE_KEYSTORE_PASSWORD`, `TOKKIE_KEY_ALIAS` and
+`TOKKIE_KEY_PASSWORD` as environment variables.
 
-- MAD: UI and logic written with pure Kotlin. Single activity, no fragments, only composable destinations.
+### CI signing
 
+`.github/workflows/build.yml` runs on every push: unit tests, then release APKs, uploaded as
+run artifacts. To let it publish **releases**, add these repository secrets
+(Settings → Secrets and variables → Actions):
 
+| Secret | Value |
+|---|---|
+| `TOKKIE_KEYSTORE_BASE64` | `base64 -w0 keystore/tokkie-release.jks` |
+| `TOKKIE_KEYSTORE_PASSWORD` | store password |
+| `TOKKIE_KEY_ALIAS` | `tokkie` |
+| `TOKKIE_KEY_PASSWORD` | key password (the same as the store password here) |
 
-## ⬇️ Download
+Then:
 
-For most devices, it is recommended to install the **arm64-v8a** version of the apks
+- pushing a tag `vX.Y.Z` creates the release **Tokkie vX.Y.Z** with the three APKs and `SHA256SUMS.txt`
+- pushing to the default branch refreshes a rolling **latest-build** pre-release
 
-- Download the latest stable version from [GitHub releases](https://github.com/JunkFood02/Seal/releases/latest)
-  - Install the [pre-release](https://github.com/JunkFood02/Seal/releases/) versions to help us test out new features & changes
+Without the secrets, CI signs with a throwaway key and **does not publish** a release.
+That way nobody installs an APK that can't be updated later.
 
-- Stable releases are also available on [F-Droid](https://f-droid.org/packages/com.junkfood.seal/)
+## Testing
 
-<!-- [<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
-     alt="Get it on F-Droid"
-     height="70">](https://f-droid.org/packages/com.junkfood.seal/) -->
+`./gradlew :app:testDebugUnitTest` covers:
 
-## 💬 Contact
+- link extraction and TikTok detection, including share-sheet text and the clipboard
+- extractor-error classification, plus the update-once, retry-once rule. A network error is
+  never retried, and the second failure is shown.
+- the yt-dlp schedule rules (first launch, more than 12 hours)
+- the exact yt-dlp argument list, and parsing of its JSON result, including the TikTok
+  "original sound" fallback to the caption and uploader
+- library search and sort, the auto-cover grid and duration formatting
+- Robolectric + Room: Favourites is built in and undeletable, the heart syncs with Favourites,
+  one track can be in several playlists, drag reorder, remove, auto cover order, delete
+  cascade and file removal, and queue resume that skips deleted tracks
 
-Join our [Telegram Channel](https://t.me/seal_app) or [Matrix Space](https://matrix.to/#/#seal-space:matrix.org) for discussion, announcements, and releases!
+`YtDlpCommandIntegrationTest` runs the app's exact argument list with a real desktop yt-dlp
+and ffmpeg, for both M4A and MP3. Set `TOKKIE_YTDLP=/path/to/yt-dlp` and
+`TOKKIE_FIXTURE_INFO=/path/to/info.json`, where the info JSON is TikTok-shaped and its media
+is served locally. Without them the test is skipped.
 
-## 💖 Sponsors
+To test the auto-update-and-retry path on a phone, turn on **Settings → Troubleshooting →
+Simulate an extractor failure**. The next download fails once with a fake TikTok extractor
+error. The queue shows "Updating yt-dlp, then retrying once…" and the download then completes.
 
-<p><!-- sponsors --><a href="https://github.com/Opposum102"><img src="https:&#x2F;&#x2F;github.com&#x2F;Opposum102.png" width="60px" alt="User avatar: " /></a><a href="https://github.com/fmerenda"><img src="https:&#x2F;&#x2F;github.com&#x2F;fmerenda.png" width="60px" alt="User avatar: " /></a><!-- sponsors --></p>
+## Project layout
 
+```
+app/src/main/java/app/tokkie/
+  TokkieApp.kt, MainActivity.kt, AppContainer.kt  startup, share intent, dependency wiring
+  ytdlp/      YtDlpManager (init + all auto-updates), YtDlpUpdateWorker, ExtractorErrors + retry
+  download/   Links, AudioDownloader (yt-dlp command), DownloadQueue, DownloadService
+  playback/   PlaybackService (MediaSessionService), PlayerConnection, QueueStore, SleepTimer
+  data/       Room (Track, Playlist, PlaylistTrack), LibraryRepository, CoverStore, Prefs
+  ui/         Compose screens: library, playlists, add, player, settings/about
+```
 
-Seal will be always free and open source for everyone. If you like it, please consider [sponsoring me](https://github.com/sponsors/JunkFood02)!
+What came from Seal: the youtubedl-android integration, yt-dlp init and update channels, and
+the audio download options (extract audio, embed metadata, square-cropped embedded
+thumbnail). The rest is new or rewritten for a music-first app. Seal's video, subtitle,
+cookie, template and custom-command features were removed.
 
-## 🤝 Contributing
+## License
 
-Contributions are welcome!
+GNU General Public License v3.0. See [LICENSE](LICENSE). The app shows the license and
+credits under **Settings → About**.
 
-You can help translate Seal on [Hosted Weblate](https://hosted.weblate.org/projects/seal/).
-	
-[![Translate status](https://hosted.weblate.org/widgets/seal/-/strings/multi-auto.svg)](https://hosted.weblate.org/engage/seal/)
-	
->[!Note]
->
->For submitting bug reports, feature requests, questions, or any other ideas to improve, please read [CONTRIBUTING.md](https://github.com/JunkFood02/Seal/blob/main/CONTRIBUTING.md) for instructions and guidelines first.
+Copyright © Seal contributors (original work) and Tokkie contributors (modifications).
 
-## ⭐️ Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=JunkFood02/Seal&type=Timeline)](https://star-history.com/#JunkFood02/Seal&Timeline)
-
-
-## 🧱 Credits
-
-Seal is a simple GUI of [yt-dlp](https://github.com/yt-dlp/yt-dlp), based on [youtubedl-android](https://github.com/yausername/youtubedl-android)
-
-Some of the UI designs and codes are borrowed from [Read You](https://github.com/Ashinch/ReadYou) and [Music You](https://github.com/Kyant0/MusicYou)
-
-[dvd](https://github.com/yausername/dvd)
-
-[Material color utilities](https://github.com/material-foundation/material-color-utilities)
-
-[Monet](https://github.com/Kyant0/Monet)
-
-## 📃 License
-
-[![GitHub](https://img.shields.io/github/license/JunkFood02/Seal?style=for-the-badge)](https://github.com/JunkFood02/Seal/blob/main/LICENSE)
-
->[!Warning]
->
->Except for the source code licensed under the GPLv3 license,
->all other parties are prohibited from using Seal's name as a downloader app,
->and the same is true for Seal's derivatives.
->Derivatives include but are not limited to forks and unofficial builds.
-
-<div align="right">
-<table><td>
-<a href="#start-of-content">👆 Scroll to top</a>
-</td></table>
-</div>
+Only download content you have the right to save.

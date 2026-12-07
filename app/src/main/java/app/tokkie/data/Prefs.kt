@@ -1,0 +1,138 @@
+package app.tokkie.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+enum class AudioFormat(val ext: String, val label: String) {
+    M4A("m4a", "M4A (AAC)"),
+    MP3("mp3", "MP3"),
+}
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+enum class YtDlpChannel(val label: String) { STABLE("Stable"), NIGHTLY("Nightly") }
+
+enum class LibrarySort(val label: String) { RECENT("Recently added"), TITLE("Title"), ARTIST("Artist") }
+
+/** Small wrapper around SharedPreferences with observable values for the UI. */
+class Prefs(context: Context) {
+    private val sp: SharedPreferences = context.getSharedPreferences("tokkie", Context.MODE_PRIVATE)
+
+    private fun <T> state(read: () -> T) = MutableStateFlow(read())
+
+    private val _audioFormat = state { enumOr(KEY_FORMAT, AudioFormat.M4A) }
+    val audioFormat: StateFlow<AudioFormat> = _audioFormat.asStateFlow()
+
+    fun setAudioFormat(value: AudioFormat) = putEnum(KEY_FORMAT, value, _audioFormat)
+
+    private val _theme = state { enumOr(KEY_THEME, ThemeMode.SYSTEM) }
+    val themeMode: StateFlow<ThemeMode> = _theme.asStateFlow()
+
+    fun setThemeMode(value: ThemeMode) = putEnum(KEY_THEME, value, _theme)
+
+    private val _dynamicColor = state { sp.getBoolean(KEY_DYNAMIC, true) }
+    val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
+
+    fun setDynamicColor(value: Boolean) {
+        sp.edit { putBoolean(KEY_DYNAMIC, value) }
+        _dynamicColor.value = value
+    }
+
+    private val _channel = state { enumOr(KEY_CHANNEL, YtDlpChannel.STABLE) }
+    val ytDlpChannel: StateFlow<YtDlpChannel> = _channel.asStateFlow()
+
+    fun setYtDlpChannel(value: YtDlpChannel) = putEnum(KEY_CHANNEL, value, _channel)
+
+    private val _sort = state { enumOr(KEY_SORT, LibrarySort.RECENT) }
+    val librarySort: StateFlow<LibrarySort> = _sort.asStateFlow()
+
+    fun setLibrarySort(value: LibrarySort) = putEnum(KEY_SORT, value, _sort)
+
+    /** Playlist new downloads go to (null = library only). */
+    private val _targetPlaylist = state { sp.getLong(KEY_TARGET_PLAYLIST, -1L).takeIf { it > 0 } }
+    val targetPlaylistId: StateFlow<Long?> = _targetPlaylist.asStateFlow()
+
+    fun setTargetPlaylistId(id: Long?) {
+        sp.edit { putLong(KEY_TARGET_PLAYLIST, id ?: -1L) }
+        _targetPlaylist.value = id
+    }
+
+    private val _simulateFailure = state { sp.getBoolean(KEY_SIMULATE_FAILURE, false) }
+    /** Test switch: makes the next download fail with a fake extractor error. */
+    val simulateExtractorFailure: StateFlow<Boolean> = _simulateFailure.asStateFlow()
+
+    fun setSimulateExtractorFailure(value: Boolean) {
+        sp.edit { putBoolean(KEY_SIMULATE_FAILURE, value) }
+        _simulateFailure.value = value
+    }
+
+    var ytDlpLastCheck: Long
+        get() = sp.getLong(KEY_YTDLP_LAST_CHECK, 0L)
+        set(value) = sp.edit { putLong(KEY_YTDLP_LAST_CHECK, value) }
+
+    var ytDlpVersion: String?
+        get() = sp.getString(KEY_YTDLP_VERSION, null)
+        set(value) = sp.edit { putString(KEY_YTDLP_VERSION, value) }
+
+    var lastOfferedClip: String?
+        get() = sp.getString(KEY_LAST_CLIP, null)
+        set(value) = sp.edit { putString(KEY_LAST_CLIP, value) }
+
+    var askedNotificationPermission: Boolean
+        get() = sp.getBoolean(KEY_ASKED_NOTIF, false)
+        set(value) = sp.edit { putBoolean(KEY_ASKED_NOTIF, value) }
+
+    // --- playback queue persistence (written by the playback service) ---
+
+    var savedQueue: List<Long>
+        get() =
+            sp.getString(KEY_QUEUE, "").orEmpty().split(',').mapNotNull { it.trim().toLongOrNull() }
+        set(value) = sp.edit { putString(KEY_QUEUE, value.joinToString(",")) }
+
+    var savedQueueIndex: Int
+        get() = sp.getInt(KEY_QUEUE_INDEX, 0)
+        set(value) = sp.edit { putInt(KEY_QUEUE_INDEX, value) }
+
+    var savedPositionMs: Long
+        get() = sp.getLong(KEY_QUEUE_POSITION, 0L)
+        set(value) = sp.edit { putLong(KEY_QUEUE_POSITION, value) }
+
+    var savedShuffle: Boolean
+        get() = sp.getBoolean(KEY_SHUFFLE, false)
+        set(value) = sp.edit { putBoolean(KEY_SHUFFLE, value) }
+
+    var savedRepeatMode: Int
+        get() = sp.getInt(KEY_REPEAT, 0)
+        set(value) = sp.edit { putInt(KEY_REPEAT, value) }
+
+    private inline fun <reified E : Enum<E>> enumOr(key: String, default: E): E =
+        sp.getString(key, null)?.let { name -> runCatching { enumValueOf<E>(name) }.getOrNull() } ?: default
+
+    private fun <E : Enum<E>> putEnum(key: String, value: E, flow: MutableStateFlow<E>) {
+        sp.edit { putString(key, value.name) }
+        flow.value = value
+    }
+
+    private companion object {
+        const val KEY_FORMAT = "audio_format"
+        const val KEY_THEME = "theme_mode"
+        const val KEY_DYNAMIC = "dynamic_color"
+        const val KEY_CHANNEL = "ytdlp_channel"
+        const val KEY_SORT = "library_sort"
+        const val KEY_TARGET_PLAYLIST = "target_playlist"
+        const val KEY_SIMULATE_FAILURE = "simulate_extractor_failure"
+        const val KEY_YTDLP_LAST_CHECK = "ytdlp_last_check"
+        const val KEY_YTDLP_VERSION = "ytdlp_version"
+        const val KEY_LAST_CLIP = "last_offered_clip"
+        const val KEY_ASKED_NOTIF = "asked_notification_permission"
+        const val KEY_QUEUE = "queue_ids"
+        const val KEY_QUEUE_INDEX = "queue_index"
+        const val KEY_QUEUE_POSITION = "queue_position"
+        const val KEY_SHUFFLE = "queue_shuffle"
+        const val KEY_REPEAT = "queue_repeat"
+    }
+}

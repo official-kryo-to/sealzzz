@@ -1,0 +1,323 @@
+package app.tokkie.ui.add
+
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.HourglassTop
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.getSystemService
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tokkie.AppContainer
+import app.tokkie.data.AudioFormat
+import app.tokkie.download.DownloadJob
+import app.tokkie.download.JobStatus
+import app.tokkie.download.Links
+
+/** Text currently on the clipboard, or null. Reading it is only allowed while we are focused. */
+fun readClipboard(context: Context): String? =
+    runCatching {
+            context.getSystemService<ClipboardManager>()?.primaryClip?.takeIf { it.itemCount > 0 }
+                ?.getItemAt(0)?.coerceToText(context)?.toString()
+        }
+        .getOrNull()
+
+/** Shared editable state of the Add screen, hoisted so other tabs can prefill it. */
+class AddDraft {
+    var text by mutableStateOf("")
+    var playlistOverride by mutableStateOf<Long?>(null)
+}
+
+@Composable
+fun AddScreen(container: AppContainer, draft: AddDraft, contentPadding: PaddingValues, onMessage: (String) -> Unit) {
+    val context = LocalContext.current
+    val focus = LocalFocusManager.current
+    val jobs by container.downloads.jobs.collectAsStateWithLifecycle()
+    val playlists by container.library.playlistSummaries.collectAsStateWithLifecycle(emptyList())
+    val target by container.prefs.targetPlaylistId.collectAsStateWithLifecycle()
+    val format by container.prefs.audioFormat.collectAsStateWithLifecycle()
+    var advanced by rememberSaveable { mutableStateOf(false) }
+    var oneOffFormat by rememberSaveable { mutableStateOf<AudioFormat?>(null) }
+    var playlistMenu by remember { mutableStateOf(false) }
+
+    val effectiveTarget = draft.playlistOverride ?: target
+    val urls = remember(draft.text) { Links.extractUrls(draft.text) }
+
+    fun submit() {
+        val added = container.downloads.enqueue(urls, effectiveTarget, oneOffFormat ?: format)
+        if (added > 0) {
+            draft.text = ""
+            draft.playlistOverride = null
+            focus.clearFocus()
+            onMessage(if (added == 1) "Downloading audio…" else "Queued $added links")
+        } else {
+            onMessage("Those links are already in the queue")
+        }
+    }
+
+    Scaffold(
+        topBar = { LargeTopAppBar(title = { Text("Add music") }) },
+        contentWindowInsets = WindowInsets(0),
+    ) { inner ->
+        LazyColumn(
+            Modifier.fillMaxSize().padding(inner),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item(key = "input") {
+                OutlinedTextField(
+                    value = draft.text,
+                    onValueChange = { draft.text = it },
+                    placeholder = { Text("Paste TikTok links — one or several") },
+                    minLines = 3,
+                    maxLines = 6,
+                    shape = MaterialTheme.shapes.large,
+                    trailingIcon = {
+                        if (draft.text.isEmpty()) {
+                            IconButton(onClick = { readClipboard(context)?.let { draft.text = it } }) {
+                                Icon(Icons.Rounded.ContentPaste, "Paste")
+                            }
+                        } else {
+                            IconButton(onClick = { draft.text = "" }) { Icon(Icons.Rounded.Close, "Clear") }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item(key = "target") {
+                Box {
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable { playlistMenu = true }
+                            .padding(vertical = 12.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Save to", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                playlists.firstOrNull { it.playlist.id == effectiveTarget }?.playlist?.name ?: "Library only",
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
+                        Icon(Icons.Rounded.ExpandMore, null)
+                    }
+                    DropdownMenu(expanded = playlistMenu, onDismissRequest = { playlistMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Library only") },
+                            onClick = {
+                                playlistMenu = false
+                                draft.playlistOverride = null
+                                container.prefs.setTargetPlaylistId(null)
+                            },
+                        )
+                        playlists.forEach { p ->
+                            DropdownMenuItem(
+                                text = { Text(p.playlist.name) },
+                                onClick = {
+                                    playlistMenu = false
+                                    draft.playlistOverride = null
+                                    container.prefs.setTargetPlaylistId(p.playlist.id)
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+            item(key = "advanced") {
+                Column {
+                    TextButton(onClick = { advanced = !advanced }) {
+                        Text("Advanced")
+                        Icon(if (advanced) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
+                    }
+                    AnimatedVisibility(advanced) {
+                        Column(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
+                            Text("Audio format", style = MaterialTheme.typography.labelLarge)
+                            Spacer(Modifier.height(8.dp))
+                            val chosen = oneOffFormat ?: format
+                            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                                AudioFormat.entries.forEachIndexed { i, f ->
+                                    SegmentedButton(
+                                        selected = chosen == f,
+                                        onClick = { oneOffFormat = f },
+                                        shape = SegmentedButtonDefaults.itemShape(i, AudioFormat.entries.size),
+                                    ) {
+                                        Text(f.label)
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                "Best available quality. Title, artist and cover are embedded in the file.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+            item(key = "submit") {
+                Button(
+                    onClick = ::submit,
+                    enabled = urls.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                ) {
+                    Icon(Icons.Rounded.Download, null)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        when (urls.size) {
+                            0 -> "Download audio"
+                            1 -> "Download audio"
+                            else -> "Download ${urls.size} links"
+                        }
+                    )
+                }
+            }
+            if (jobs.isNotEmpty()) {
+                item(key = "queueHeader") {
+                    Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Downloads", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        if (jobs.any { !it.isActive }) TextButton(onClick = container.downloads::clearFinished) { Text("Clear finished") }
+                    }
+                }
+                items(jobs.reversed(), key = { it.id }) { job ->
+                    JobCard(
+                        job,
+                        onCancel = { container.downloads.cancel(job.id) },
+                        onRetry = { container.downloads.retry(job.id) },
+                        onDismiss = { container.downloads.dismiss(job.id) },
+                        modifier = Modifier.animateItem(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun JobCard(job: DownloadJob, onCancel: () -> Unit, onRetry: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    val status = job.status
+    Card(
+        modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                when (status) {
+                    is JobStatus.Done -> Icons.Rounded.CheckCircle
+                    is JobStatus.Failed -> Icons.Rounded.ErrorOutline
+                    JobStatus.UpdatingYtDlp -> Icons.Rounded.Sync
+                    JobStatus.Cancelled -> Icons.Rounded.Close
+                    else -> Icons.Rounded.HourglassTop
+                },
+                null,
+                tint =
+                    when (status) {
+                        is JobStatus.Done -> MaterialTheme.colorScheme.primary
+                        is JobStatus.Failed -> MaterialTheme.colorScheme.error
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f).heightIn(min = 40.dp), verticalArrangement = Arrangement.Center) {
+                Text(
+                    job.title ?: job.url.removePrefix("https://").removePrefix("www."),
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val subtitle =
+                    when (status) {
+                        JobStatus.Queued -> "Waiting…"
+                        is JobStatus.Running ->
+                            if (status.progress <= 0f) (if (job.retried) "Retrying…" else "Starting…")
+                            else "${status.progress.toInt()}%" + if (job.retried) " · retry" else ""
+                        JobStatus.UpdatingYtDlp -> "Site changed? Updating yt-dlp, then retrying once…"
+                        is JobStatus.Done -> if (status.alreadyInLibrary) "Already in your library" else "Added to your library"
+                        is JobStatus.Failed -> status.message
+                        JobStatus.Cancelled -> "Cancelled"
+                    }
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (status is JobStatus.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (status is JobStatus.Running || status == JobStatus.UpdatingYtDlp) {
+                    Spacer(Modifier.height(8.dp))
+                    val p = (status as? JobStatus.Running)?.progress ?: 0f
+                    if (p > 0f) LinearProgressIndicator(progress = { p / 100f }, modifier = Modifier.fillMaxWidth())
+                    else LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+            }
+            when {
+                job.isActive -> IconButton(onClick = onCancel, modifier = Modifier.size(48.dp)) { Icon(Icons.Rounded.Close, "Cancel") }
+                status is JobStatus.Failed || status is JobStatus.Cancelled -> {
+                    IconButton(onClick = onRetry, modifier = Modifier.size(48.dp)) { Icon(Icons.Rounded.Refresh, "Retry") }
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) { Icon(Icons.Rounded.Close, "Dismiss") }
+                }
+                else -> IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) { Icon(Icons.Rounded.Close, "Dismiss") }
+            }
+        }
+    }
+}

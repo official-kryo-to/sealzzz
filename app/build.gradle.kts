@@ -1,93 +1,67 @@
-@file:Suppress("UnstableApiUsage")
-
 import com.android.build.api.variant.FilterConfiguration
-import java.io.FileInputStream
 import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.ksp)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.ksp)
     alias(libs.plugins.room)
-    alias(libs.plugins.ktfmt.gradle)
 }
 
-val keystorePropertiesFile: File = rootProject.file("keystore.properties")
+/*
+ * Release signing. Looked up in this order:
+ *  1. keystore.properties in the project root (local builds, never committed)
+ *  2. TOKKIE_KEYSTORE_FILE / TOKKIE_KEYSTORE_PASSWORD / TOKKIE_KEY_ALIAS / TOKKIE_KEY_PASSWORD
+ *     environment variables (CI)
+ * Without either, the release build is left unsigned.
+ */
+val signingProps: Properties? =
+    rootProject.file("keystore.properties").takeIf { it.exists() }?.let { file ->
+        Properties().apply { file.inputStream().use { load(it) } }
+    }
+        ?: System.getenv("TOKKIE_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }?.let {
+            Properties().apply {
+                setProperty("storeFile", it)
+                setProperty("storePassword", System.getenv("TOKKIE_KEYSTORE_PASSWORD"))
+                setProperty("keyAlias", System.getenv("TOKKIE_KEY_ALIAS"))
+                setProperty("keyPassword", System.getenv("TOKKIE_KEY_PASSWORD"))
+            }
+        }
 
-val splitApks = !project.hasProperty("noSplits")
-
-val abiFilterList = (properties["ABI_FILTERS"] as String).split(';')
-
-val abiCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86" to 3, "x86_64" to 4)
-
-val baseVersionName = currentVersion.name
-val currentVersionCode = currentVersion.code.toInt()
+val abiCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2)
 
 android {
-    compileSdk = 35
-
-    if (keystorePropertiesFile.exists()) {
-        val keystoreProperties = Properties()
-        keystoreProperties.load(FileInputStream(keystorePropertiesFile))
-        signingConfigs {
-            create("githubPublish") {
-                keyAlias = keystoreProperties["keyAlias"].toString()
-                keyPassword = keystoreProperties["keyPassword"].toString()
-                storeFile = file(keystoreProperties["storeFile"]!!)
-                storePassword = keystoreProperties["storePassword"].toString()
-            }
-        }
-    }
-
-    buildFeatures { buildConfig = true }
+    namespace = "app.tokkie"
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
-        applicationId = "com.junkfood.seal"
-        minSdk = 24
-        targetSdk = 35
-        versionCode = 200_000_150
-        check(versionCode == currentVersionCode)
-
-        versionName = baseVersionName
+        applicationId = "app.tokkie"
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 1
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        vectorDrawables { useSupportLibrary = true }
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+    }
 
-        if (splitApks) {
-            splits {
-                abi {
-                    isEnable = true
-                    reset()
-                    include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
-                    isUniversalApk = true
-                }
-            }
-        } else {
-            ndk { abiFilters.addAll(abiFilterList) }
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = true
         }
     }
 
-    room { schemaDirectory("$projectDir/schemas") }
-    ksp { arg("room.incremental", "true") }
-
-    androidComponents {
-        onVariants { variant ->
-            variant.outputs.forEach { output ->
-                val name =
-                    if (splitApks) {
-                        output.filters
-                            .find { it.filterType == FilterConfiguration.FilterType.ABI }
-                            ?.identifier
-                    } else {
-                        abiFilterList.firstOrNull()
-                    }
-
-                val baseAbiCode = abiCodes[name]
-
-                if (baseAbiCode != null) {
-                    output.versionCode.set(baseAbiCode + (output.versionCode.get() ?: 0))
-                }
+    signingConfigs {
+        if (signingProps != null) {
+            create("release") {
+                storeFile = rootProject.file(signingProps.getProperty("storeFile"))
+                storePassword = signingProps.getProperty("storePassword")
+                keyAlias = signingProps.getProperty("keyAlias")
+                keyPassword = signingProps.getProperty("keyPassword")
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
@@ -100,94 +74,100 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            if (keystorePropertiesFile.exists()) {
-                signingConfig = signingConfigs.getByName("githubPublish")
-            }
+            signingConfig = signingConfigs.findByName("release")
         }
         debug {
-            if (keystorePropertiesFile.exists()) {
-                signingConfig = signingConfigs.getByName("githubPublish")
-            }
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            resValue("string", "app_name", "Seal Debug")
         }
     }
 
-    flavorDimensions += "publishChannel"
-
-    productFlavors {
-        create("generic") {
-            dimension = "publishChannel"
-            isDefault = true
-        }
-
-        create("githubPreview") {
-            dimension = "publishChannel"
-            applicationIdSuffix = ".preview"
-            resValue("string", "app_name", "Seal Preview")
-        }
-
-        create("fdroid") {
-            dimension = "publishChannel"
-            versionName = "$baseVersionName-(F-Droid)"
-        }
+    buildFeatures {
+        compose = true
+        buildConfig = true
     }
 
-    lint { disable.addAll(listOf("MissingTranslation", "ExtraTranslation", "MissingQuantity")) }
-
-    applicationVariants.all {
-        outputs.all {
-            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "Seal-${defaultConfig.versionName}-${name}.apk"
-        }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
-
-    kotlinOptions { freeCompilerArgs = freeCompilerArgs + "-opt-in=kotlin.RequiresOptIn" }
 
     packaging {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+        // youtubedl-android executes python/ffmpeg from nativeLibraryDir, so they must be extracted.
         jniLibs.useLegacyPackaging = true
     }
-    androidResources { generateLocaleConfig = true }
 
-    namespace = "com.junkfood.seal"
+    testOptions { unitTests.isIncludeAndroidResources = true }
+
+    lint {
+        checkReleaseBuilds = true
+        abortOnError = false
+    }
 }
 
-ktfmt { kotlinLangStyle() }
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            val abi =
+                output.filters.find { it.filterType == FilterConfiguration.FilterType.ABI }?.identifier
+            val code = abiCodes[abi] ?: 0
+            output.versionCode.set((output.versionCode.get() ?: 0) * 10 + code)
+        }
+    }
+}
 
-kotlin { jvmToolchain(21) }
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        freeCompilerArgs.addAll(
+            "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
+            "-opt-in=androidx.compose.foundation.ExperimentalFoundationApi",
+            "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
+            "-opt-in=kotlinx.coroutines.FlowPreview",
+        )
+    }
+}
+
+room { schemaDirectory("$projectDir/schemas") }
 
 dependencies {
-    implementation(project(":color"))
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.process)
+    implementation(libs.androidx.navigation.compose)
 
-    implementation(libs.bundles.core)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.material3)
+    implementation(libs.compose.material.icons)
+    implementation(libs.compose.ui.tooling.preview)
+    debugImplementation(libs.compose.ui.tooling)
 
-    implementation(libs.androidx.lifecycle.runtimeCompose)
-
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.bundles.androidxCompose)
-    implementation(libs.bundles.accompanist)
-
-    implementation(libs.coil.kt.compose)
-
-    implementation(libs.kotlinx.serialization.json)
-
-    implementation(libs.koin.android)
-    implementation(libs.koin.compose)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.session)
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
 
-    implementation(libs.okhttp)
+    implementation(libs.work.runtime.ktx)
+    implementation(libs.coil.compose)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.reorderable)
 
-    implementation(libs.bundles.youtubedlAndroid)
+    implementation(libs.youtubedl.android.library)
+    implementation(libs.youtubedl.android.ffmpeg)
 
-    implementation(libs.mmkv)
-
-    testImplementation(libs.junit4)
-    androidTestImplementation(libs.androidx.test.ext)
-    androidTestImplementation(libs.androidx.test.espresso.core)
-    implementation(libs.androidx.compose.ui.tooling)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.org.json)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.ext)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.room.testing)
+    testImplementation(libs.work.testing)
 }
