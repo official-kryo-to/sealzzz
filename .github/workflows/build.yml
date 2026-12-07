@@ -1,6 +1,8 @@
 name: Build APK
 
 # Builds and tests on every push. Signed APKs are attached to a GitHub release:
+#   - a push to the default branch whose versionName has no release yet publishes
+#     "Tokkie vX.Y.Z" (and its tag) automatically: bumping the version is the release
 #   - pushing a tag like v1.2.3 creates the "Tokkie v1.2.3" release
 #   - pushing to the default branch refreshes the rolling "latest-build" pre-release
 # Release signing uses the repository secrets described in README.md ("CI signing").
@@ -105,6 +107,19 @@ jobs:
           name: Tokkie ${{ github.ref_name }}
           body_path: release-notes.md
           files: dist/*
+
+      - name: Publish new version from the default branch
+        if: steps.signing.outputs.release == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.apks.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "Release v$VERSION already exists; bump versionName to publish a new one."
+          else
+            gh release create "v$VERSION" dist/* --target "$GITHUB_SHA" --title "Tokkie v$VERSION" \
+              --notes-file release-notes.md --latest
+          fi
 
       - name: Refresh rolling latest-build pre-release
         if: steps.signing.outputs.release == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)

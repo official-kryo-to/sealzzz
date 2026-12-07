@@ -143,7 +143,9 @@ with **Contents: Read-only**. (A public repository needs no token.)
 
 Then:
 
-- pushing a tag `vX.Y.Z` creates the release **Tokkie vX.Y.Z** with the three APKs and `SHA256SUMS.txt`
+- a push to the default branch whose `versionName` has no release yet publishes **Tokkie vX.Y.Z**
+  (tag included) with the three APKs and `SHA256SUMS.txt`, so bumping the version is the release
+- pushing a tag `vX.Y.Z` does the same for that tag
 - pushing to the default branch refreshes a rolling **latest-build** pre-release
 
 Without the secrets, CI signs with a throwaway key and **does not publish** a release.
