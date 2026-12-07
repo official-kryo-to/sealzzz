@@ -51,7 +51,8 @@ data class AppVersion(val major: Int, val minor: Int, val patch: Int, val pre: S
     }
 }
 
-data class ReleaseAsset(val name: String, val url: String, val size: Long)
+/** [url] is the public download link; [apiUrl] the API one, which also works for private repos with a token. */
+data class ReleaseAsset(val name: String, val url: String, val size: Long, val apiUrl: String = "")
 
 data class ReleaseInfo(
     val tag: String,
@@ -78,7 +79,7 @@ object Releases {
                 val a = assets!!.getJSONObject(i)
                 val url = a.optString("browser_download_url")
                 if (!url.startsWith("https://")) return@mapNotNull null
-                ReleaseAsset(a.optString("name"), url, a.optLong("size"))
+                ReleaseAsset(a.optString("name"), url, a.optLong("size"), a.optString("url"))
             }
         return ReleaseInfo(
             tag = tag,

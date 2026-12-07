@@ -88,6 +88,16 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_APP_UPDATE_PROMPTED, null)
         set(value) = sp.edit { putString(KEY_APP_UPDATE_PROMPTED, value) }
 
+    private val _githubToken = state { sp.getString(KEY_GITHUB_TOKEN, null)?.takeIf { it.isNotBlank() } }
+    /** Read-only GitHub token, only needed when the update repository is private. */
+    val githubToken: StateFlow<String?> = _githubToken.asStateFlow()
+
+    fun setGithubToken(value: String?) {
+        val v = value?.trim()?.takeIf { it.isNotEmpty() }
+        sp.edit { if (v == null) remove(KEY_GITHUB_TOKEN) else putString(KEY_GITHUB_TOKEN, v) }
+        _githubToken.value = v
+    }
+
     private val _gameOffset = state { sp.getInt(KEY_GAME_OFFSET, 0) }
     /** Audio sync for games, ms: positive when sound reaches the ears late (Bluetooth). */
     val gameOffsetMs: StateFlow<Int> = _gameOffset.asStateFlow()
@@ -163,6 +173,7 @@ class Prefs(context: Context) {
         const val KEY_SHUFFLE = "queue_shuffle"
         const val KEY_REPEAT = "queue_repeat"
         const val KEY_GAME_OFFSET = "game_offset_ms"
+        const val KEY_GITHUB_TOKEN = "github_token"
         const val KEY_APP_UPDATE_AUTO = "app_update_auto_check"
         const val KEY_APP_UPDATE_LAST_CHECK = "app_update_last_check"
         const val KEY_APP_UPDATE_PROMPTED = "app_update_prompted_tag"

@@ -1,5 +1,6 @@
 package app.tokkie
 
+import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -25,7 +26,9 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [35])
+// A plain Application: TokkieApp's startup (yt-dlp, WorkManager, update check) isn't needed here
+// and WorkManager has no initializer under Robolectric.
+@Config(sdk = [35], application = Application::class)
 class LibraryRepositoryTest {
     private lateinit var context: Context
     private lateinit var db: TokkieDatabase

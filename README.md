@@ -137,6 +137,10 @@ run artifacts. To let it publish **releases**, add these repository secrets
 | `TOKKIE_KEY_ALIAS` | `tokkie` |
 | `TOKKIE_KEY_PASSWORD` | key password (the same as the store password here) |
 
+If the repository is private, the app can't see its releases without a token: in the app, open
+Settings → App updates → GitHub token and paste a fine-grained token limited to this repository
+with **Contents: Read-only**. (A public repository needs no token.)
+
 Then:
 
 - pushing a tag `vX.Y.Z` creates the release **Tokkie vX.Y.Z** with the three APKs and `SHA256SUMS.txt`

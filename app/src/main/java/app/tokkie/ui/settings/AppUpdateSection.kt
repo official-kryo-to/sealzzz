@@ -4,7 +4,14 @@ import android.content.ActivityNotFoundException
 import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import app.tokkie.BuildConfig
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -170,6 +177,73 @@ fun AppUpdateSection(container: AppContainer) {
         auto,
         container.prefs::setAppUpdateAutoCheck,
     )
+    GithubTokenRow(container)
+}
+
+/** For a private update repository: a read-only token so the update check can see its releases. */
+@Composable
+private fun GithubTokenRow(container: AppContainer) {
+    val token by container.prefs.githubToken.collectAsStateWithLifecycle()
+    var editing by rememberSaveable { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().clickable { editing = true }.heightIn(min = 64.dp).padding(horizontal = 24.dp, vertical = 8.dp)
+    ) {
+        Text("GitHub token", style = MaterialTheme.typography.bodyLarge)
+        Text(
+            if (token != null) "Set (…${token!!.takeLast(4)}). Used only to read ${BuildConfig.UPDATE_REPO} releases."
+            else "Only needed if ${BuildConfig.UPDATE_REPO} is private.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (editing) {
+        var value by rememberSaveable { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text("GitHub token") },
+            text = {
+                Column {
+                    Text(
+                        "On github.com: Settings → Developer settings → Fine-grained tokens → Generate. " +
+                            "Repository access: only ${BuildConfig.UPDATE_REPO}. Permissions: Contents → Read-only. " +
+                            "It's stored on this phone only.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = value,
+                        onValueChange = { value = it.trim() },
+                        placeholder = { Text("github_pat_…") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = value.isNotBlank(),
+                    onClick = {
+                        container.prefs.setGithubToken(value)
+                        editing = false
+                    },
+                ) { Text("Save") }
+            },
+            dismissButton = {
+                Row {
+                    if (token != null) {
+                        TextButton(onClick = {
+                            container.prefs.setGithubToken(null)
+                            editing = false
+                        }) { Text("Remove") }
+                    }
+                    TextButton(onClick = { editing = false }) { Text("Cancel") }
+                }
+            },
+        )
+    }
 }
 
 @Composable

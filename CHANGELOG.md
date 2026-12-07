@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.1 — 2026-12-07
+
+### Fixed
+- **App updates said "No published release found".** No release had ever been published: the
+  CI workflow's unit tests failed (the Robolectric library tests crashed on WorkManager, which
+  isn't initialized there), and the release-signing secrets weren't set, so CI never reached
+  the publish step. The tests now run against a plain Application.
+- The update check now works with a **private** repository: GitHub answers 404 for a private
+  repo's releases without a token, which looked exactly like "no release". Settings → App
+  updates → GitHub token takes a read-only fine-grained token; the check and the APK download
+  then go through the API with it. The error message now says when a token is likely needed.
+
 ## 1.3.0 — 2026-12-07
 
 ### Fixed

@@ -79,7 +79,8 @@ class AppUpdateLogicTest {
             """
             {"tag_name":"v1.2.0","name":"Tokkie 1.2.0","body":"- Faster\n","html_url":"https://github.com/o/r/releases/tag/v1.2.0",
              "draft":false,"prerelease":false,
-             "assets":[{"name":"Tokkie-1.2.0-universal.apk","browser_download_url":"https://github.com/o/r/releases/download/v1.2.0/Tokkie-1.2.0-universal.apk","size":123},
+             "assets":[{"name":"Tokkie-1.2.0-universal.apk","browser_download_url":"https://github.com/o/r/releases/download/v1.2.0/Tokkie-1.2.0-universal.apk","size":123,
+                        "url":"https://api.github.com/repos/o/r/releases/assets/42"},
                        {"name":"evil.apk","browser_download_url":"http://insecure.invalid/evil.apk","size":1}]}
             """.trimIndent()
         val r = Releases.parse(json)
@@ -90,6 +91,7 @@ class AppUpdateLogicTest {
         assertEquals("- Faster", r.notes)
         assertEquals(listOf("Tokkie-1.2.0-universal.apk"), r.assets.map { it.name }) // non-HTTPS asset dropped
         assertEquals(123L, r.assets.single().size)
+        assertEquals("https://api.github.com/repos/o/r/releases/assets/42", r.assets.single().apiUrl) // for private repos
 
         assertNull(Releases.parse(json.replace("\"prerelease\":false", "\"prerelease\":true")))
         assertNull(Releases.parse(json.replace("v1.2.0\",\"name", "latest-build\",\"name")))

@@ -125,18 +125,46 @@ class AppUpdater(private val context: Context, private val prefs: Prefs, private
     }
 
     private fun fetchLatest(): ReleaseInfo? {
-        val conn = open("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest")
+        val token = prefs.githubToken.value
+        val conn = open("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest", token)
         conn.setRequestProperty("Accept", "application/vnd.github+json")
         try {
             when (val code = conn.responseCode) {
                 HttpURLConnection.HTTP_OK -> return Releases.parse(conn.inputStream.bufferedReader().use { it.readText() })
-                HttpURLConnection.HTTP_NOT_FOUND -> throw UpdateException("No published releases found")
+                // GitHub answers 404 both when there is no release and when the repository is
+                // private and the request has no (or a too-weak) token.
+                HttpURLConnection.HTTP_NOT_FOUND ->
+                    throw UpdateException(
+                        if (token == null) "No published release found. If ${BuildConfig.UPDATE_REPO} is private, add a GitHub token below."
+                        else "No published release found (or the token can't read ${BuildConfig.UPDATE_REPO})"
+                    )
+                HttpURLConnection.HTTP_UNAUTHORIZED -> throw UpdateException("GitHub rejected the token; it may have expired")
                 HttpURLConnection.HTTP_FORBIDDEN, 429 -> throw UpdateException("GitHub is rate-limiting update checks; try again later")
                 else -> throw UpdateException("GitHub answered HTTP $code")
             }
         } finally {
             conn.disconnect()
         }
+    }
+
+    /**
+     * Opens a release asset. Without a token: its public link. With one: the API link, which
+     * redirects to a short-lived signed URL that must be fetched without the token.
+     */
+    private fun openAsset(asset: ReleaseAsset): HttpURLConnection {
+        val token = prefs.githubToken.value
+        if (token == null || asset.apiUrl.isBlank()) return open(asset.url)
+        val api = open(asset.apiUrl, token)
+        api.instanceFollowRedirects = false
+        api.setRequestProperty("Accept", "application/octet-stream")
+        val code = api.responseCode
+        if (code in 300..399) {
+            val location = api.getHeaderField("Location")
+            api.disconnect()
+            if (location.isNullOrBlank()) throw UpdateException("Download failed: no redirect from GitHub")
+            return open(location)
+        }
+        return api
     }
 
     private suspend fun downloadVerifyInstall(release: ReleaseInfo) {
@@ -149,7 +177,7 @@ class AppUpdater(private val context: Context, private val prefs: Prefs, private
 
         _state.update { it.copy(install = Install.Downloading(if (apk.size > 0) 0f else -1f)) }
         val digest = MessageDigest.getInstance("SHA-256")
-        val conn = open(apk.url)
+        val conn = openAsset(apk)
         try {
             if (conn.responseCode != HttpURLConnection.HTTP_OK) throw UpdateException("Download failed: HTTP ${conn.responseCode}")
             val total = conn.contentLengthLong.takeIf { it > 0 } ?: apk.size
@@ -182,7 +210,7 @@ class AppUpdater(private val context: Context, private val prefs: Prefs, private
         _state.update { it.copy(install = Install.Verifying) }
         val hash = digest.digest().joinToString("") { "%02x".format(it) }
         release.assets.firstOrNull { it.name == Releases.SUMS_FILE }?.let { sums ->
-            val expected = Releases.parseSums(readText(sums.url))[apk.name]
+            val expected = Releases.parseSums(readText(sums))[apk.name]
                 ?: throw UpdateException("${apk.name} is missing from ${Releases.SUMS_FILE}")
             if (!expected.equals(hash, ignoreCase = true)) throw UpdateException("Checksum mismatch; the download was discarded")
         }
@@ -250,8 +278,8 @@ class AppUpdater(private val context: Context, private val prefs: Prefs, private
         }
     }
 
-    private fun readText(url: String): String {
-        val conn = open(url)
+    private fun readText(asset: ReleaseAsset): String {
+        val conn = openAsset(asset)
         try {
             if (conn.responseCode != HttpURLConnection.HTTP_OK) throw UpdateException("Couldn't fetch checksums: HTTP ${conn.responseCode}")
             return conn.inputStream.bufferedReader().use { it.readText() }
@@ -260,12 +288,13 @@ class AppUpdater(private val context: Context, private val prefs: Prefs, private
         }
     }
 
-    private fun open(url: String): HttpURLConnection =
+    private fun open(url: String, token: String? = null): HttpURLConnection =
         (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 30_000
             instanceFollowRedirects = true
             setRequestProperty("User-Agent", "Tokkie/${BuildConfig.VERSION_NAME}")
+            if (token != null) setRequestProperty("Authorization", "Bearer $token")
         }
 
     private fun isOnline(): Boolean {
