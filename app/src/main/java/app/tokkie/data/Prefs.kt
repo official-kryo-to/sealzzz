@@ -98,6 +98,52 @@ class Prefs(context: Context) {
         _githubToken.value = v
     }
 
+    private val _crossfadeMs = state { sp.getInt(KEY_CROSSFADE, 0) }
+    /** Overlap between tracks, ms (0 = off). */
+    val crossfadeMs: StateFlow<Int> = _crossfadeMs.asStateFlow()
+
+    fun setCrossfadeMs(value: Int) {
+        val v = value.coerceIn(0, 12_000)
+        sp.edit { putInt(KEY_CROSSFADE, v) }
+        _crossfadeMs.value = v
+    }
+
+    private val _speed = state { sp.getFloat(KEY_SPEED, 1f) }
+    val playbackSpeed: StateFlow<Float> = _speed.asStateFlow()
+
+    fun setPlaybackSpeed(value: Float) {
+        val v = value.coerceIn(0.5f, 2f)
+        sp.edit { putFloat(KEY_SPEED, v) }
+        _speed.value = v
+    }
+
+    private val _skipSilence = state { sp.getBoolean(KEY_SKIP_SILENCE, false) }
+    val skipSilence: StateFlow<Boolean> = _skipSilence.asStateFlow()
+
+    fun setSkipSilence(value: Boolean) {
+        sp.edit { putBoolean(KEY_SKIP_SILENCE, value) }
+        _skipSilence.value = value
+    }
+
+    private val _eqPreset = state { sp.getInt(KEY_EQ_PRESET, -1) }
+    /** Equalizer preset index from the device's equalizer, or -1 for off. */
+    val eqPreset: StateFlow<Int> = _eqPreset.asStateFlow()
+
+    fun setEqPreset(value: Int) {
+        sp.edit { putInt(KEY_EQ_PRESET, value) }
+        _eqPreset.value = value
+    }
+
+    private val _bassBoost = state { sp.getInt(KEY_BASS, 0) }
+    /** Bass boost strength 0..1000. */
+    val bassBoost: StateFlow<Int> = _bassBoost.asStateFlow()
+
+    fun setBassBoost(value: Int) {
+        val v = value.coerceIn(0, 1000)
+        sp.edit { putInt(KEY_BASS, v) }
+        _bassBoost.value = v
+    }
+
     private val _gameOffset = state { sp.getInt(KEY_GAME_OFFSET, 0) }
     /** Audio sync for games, ms: positive when sound reaches the ears late (Bluetooth). */
     val gameOffsetMs: StateFlow<Int> = _gameOffset.asStateFlow()
@@ -173,6 +219,11 @@ class Prefs(context: Context) {
         const val KEY_SHUFFLE = "queue_shuffle"
         const val KEY_REPEAT = "queue_repeat"
         const val KEY_GAME_OFFSET = "game_offset_ms"
+        const val KEY_CROSSFADE = "crossfade_ms"
+        const val KEY_SPEED = "playback_speed"
+        const val KEY_SKIP_SILENCE = "skip_silence"
+        const val KEY_EQ_PRESET = "eq_preset"
+        const val KEY_BASS = "bass_boost"
         const val KEY_GITHUB_TOKEN = "github_token"
         const val KEY_APP_UPDATE_AUTO = "app_update_auto_check"
         const val KEY_APP_UPDATE_LAST_CHECK = "app_update_last_check"

@@ -1,5 +1,6 @@
 package app.tokkie
 
+import app.tokkie.importer.LocalImporter
 import android.content.Context
 import app.tokkie.data.CoverStore
 import app.tokkie.data.LibraryRepository
@@ -36,6 +37,7 @@ class AppContainer(context: Context) {
     val appUpdater = AppUpdater(app, prefs, scope)
     val stats = StatsRepository(database.statsDao(), database.trackDao())
     val beatMaps = BeatMaps(app)
+    val importer = LocalImporter(app, scope, library, covers)
 
     companion object {
         @Volatile private var instance: AppContainer? = null

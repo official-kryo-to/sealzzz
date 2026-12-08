@@ -15,7 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToDown
@@ -54,6 +56,8 @@ class BeatSnakeRun(setup: TrackGameSetup) : TrackGameRun() {
     private var points = 0
     private var ateAt = Long.MIN_VALUE / 2
     private val popup = Popup()
+    private var tapSide = 0
+    private var tapAt = Long.MIN_VALUE / 2
     private var cell = 1f
     private var origin = Offset.Zero
 
@@ -61,7 +65,7 @@ class BeatSnakeRun(setup: TrackGameSetup) : TrackGameRun() {
     private val length = mutableIntStateOf(game.body.size)
     private val speed = mutableIntStateOf(1)
 
-    override val hint = "Swipe to turn. The snake moves on the beat; turn right on it for bonus points."
+    override val hint = "Swipe to steer, or tap the left or right side to turn that way. Turn on the beat for bonus points."
     override val over get() = deadAt != Long.MAX_VALUE && now > deadAt + 1000
 
     override fun step(t: Long) {
@@ -117,19 +121,40 @@ class BeatSnakeRun(setup: TrackGameSetup) : TrackGameRun() {
         val threshold = 22.dp.toPx()
         awaitPointerEventScope {
             var anchor: Offset? = null
+            var swiped = false
+            var downAt = 0L
             while (true) {
                 val event = awaitPointerEvent()
                 val change = event.changes.firstOrNull() ?: continue
-                when {
-                    change.changedToDown() -> anchor = change.position
-                    change.changedToUp() -> anchor = null
-                    change.pressed -> {
-                        val a = anchor ?: continue
-                        val d = change.position - a
-                        if (abs(d.x) < threshold && abs(d.y) < threshold) continue
-                        val dir = if (abs(d.x) > abs(d.y)) (if (d.x > 0) Dir.RIGHT else Dir.LEFT) else (if (d.y > 0) Dir.DOWN else Dir.UP)
-                        if (live() && game.alive) turn(dir, songTime(change.uptimeMillis))
-                        anchor = change.position // keep swiping to chain turns
+                synchronized(lock) {
+                    when {
+                        change.changedToDown() -> {
+                            anchor = change.position
+                            swiped = false
+                            downAt = change.uptimeMillis
+                        }
+                        change.changedToUp() -> {
+                            // A quick tap with no swipe: turn relative to where the snake is going.
+                            if (!swiped && anchor != null && change.uptimeMillis - downAt < TAP_MS && live() && game.alive) {
+                                val clockwise = change.position.x >= size.width / 2
+                                turn(game.heading.turned(clockwise), songTime(downAt))
+                                tapSide = if (clockwise) 1 else -1
+                                tapAt = songTime(change.uptimeMillis)
+                            }
+                            anchor = null
+                        }
+                        change.pressed -> {
+                            val a = anchor
+                            if (a != null) {
+                                val d = change.position - a
+                                if (abs(d.x) >= threshold || abs(d.y) >= threshold) {
+                                    val dir = if (abs(d.x) > abs(d.y)) (if (d.x > 0) Dir.RIGHT else Dir.LEFT) else (if (d.y > 0) Dir.DOWN else Dir.UP)
+                                    if (live() && game.alive) turn(dir, songTime(change.uptimeMillis))
+                                    swiped = true
+                                    anchor = change.position // keep swiping to chain turns
+                                }
+                            }
+                        }
                     }
                 }
                 change.consume()
@@ -139,6 +164,7 @@ class BeatSnakeRun(setup: TrackGameSetup) : TrackGameRun() {
 
     override fun DrawScope.draw(t: Long, c: ColorScheme) {
         val fg = c.onSurface
+        val accent = c.primary
         val top = 72.dp.toPx()
         cell = min(size.width / COLS, (size.height - top - 12.dp.toPx()) / ROWS)
         origin = Offset((size.width - cell * COLS) / 2, top)
@@ -149,12 +175,19 @@ class BeatSnakeRun(setup: TrackGameSetup) : TrackGameRun() {
         for (y in 0 until ROWS) for (x in 0 until COLS) {
             drawCircle(c.outlineVariant, 1.dp.toPx(), Offset(origin.x + (x + 0.5f) * cell, origin.y + (y + 0.5f) * cell))
         }
-        drawRect(fg, origin, Size(cell * COLS, cell * ROWS), alpha = 0.25f + 0.5f * pulse, style = Stroke(1.dp.toPx() + 1.5f.dp.toPx() * pulse))
+        drawRect(accent, origin - Offset(4.dp.toPx(), 4.dp.toPx()), Size(cell * COLS + 8.dp.toPx(), cell * ROWS + 8.dp.toPx()), alpha = 0.12f * pulse, style = Stroke(8.dp.toPx()))
+        drawRect(accent, origin, Size(cell * COLS, cell * ROWS), alpha = 0.3f + 0.5f * pulse, style = Stroke(1.dp.toPx() + 1.5f.dp.toPx() * pulse))
+        val tapAge = t - tapAt
+        if (tapAge in 0..220) {
+            val x = if (tapSide < 0) 0f else size.width * 0.75f
+            drawRect(Brush.horizontalGradient(listOf(accent.copy(alpha = if (tapSide < 0) 0.25f else 0f), accent.copy(alpha = if (tapSide < 0) 0f else 0.25f)), startX = x, endX = x + size.width * 0.25f), Offset(x, 0f), Size(size.width * 0.25f, size.height), alpha = 1f - tapAge / 220f)
+        }
 
         // Food.
         val f = cellCenter(game.food)
-        drawCircle(fg, cell * (0.22f + 0.1f * pulse), f)
-        drawCircle(fg, cell * (0.3f + 0.25f * pulse), f, alpha = 0.3f * pulse, style = Stroke(1.5f.dp.toPx()))
+        drawCircle(accent, cell * (0.6f + 0.2f * pulse), f, alpha = 0.15f)
+        drawCircle(accent, cell * (0.22f + 0.1f * pulse), f)
+        drawCircle(accent, cell * (0.3f + 0.25f * pulse), f, alpha = 0.4f * pulse, style = Stroke(1.5f.dp.toPx()))
 
         // Snake, slid smoothly between steps.
         val p = if (game.alive) ((t - lastStepAt).toFloat() / stepMs).coerceIn(0f, 1f) else 1f
@@ -171,14 +204,14 @@ class BeatSnakeRun(setup: TrackGameSetup) : TrackGameRun() {
             val cy = origin.y + (y + 0.5f) * cell
             val s = if (i == 0) seg else seg * (0.92f - 0.25f * i / body.size)
             val alpha = if (i == 0) 1f else 0.95f - 0.45f * i / body.size
-            if (!(blink && i == 0)) drawRoundRect(fg, Offset(cx - s / 2, cy - s / 2), Size(s, s), CornerRadius(s * 0.3f), alpha = alpha)
+            if (!(blink && i == 0)) drawRoundRect(if (i == 0) fg else lerp(accent, fg, 0.15f + 0.6f * i / body.size), Offset(cx - s / 2, cy - s / 2), Size(s, s), CornerRadius(s * 0.3f), alpha = alpha)
         }
         val eatAge = t - ateAt
         if (eatAge in 0..200) {
             val h = cellCenter(game.head)
-            drawCircle(fg, cell * (0.6f + eatAge / 200f), h, alpha = 0.4f * (1f - eatAge / 200f), style = Stroke(2.dp.toPx()))
+            drawCircle(accent, cell * (0.6f + eatAge / 200f), h, alpha = 0.6f * (1f - eatAge / 200f), style = Stroke(2.dp.toPx()))
         }
-        with(particles) { draw(t, fg, gravity = 0f) }
+        with(particles) { draw(t, accent, gravity = 0f) }
         with(popup) { draw(labels, t, fg, 700) }
         if (dead) with(labels) { label("GAME OVER", Offset(size.width / 2, origin.y + cell * ROWS / 2), fg, 24) }
     }
@@ -217,5 +250,6 @@ class BeatSnakeRun(setup: TrackGameSetup) : TrackGameRun() {
         const val COLS = 12
         const val ROWS = 18
         const val ON_BEAT_MS = 90L
+        const val TAP_MS = 250L
     }
 }

@@ -91,6 +91,9 @@ fun SettingsScreen(container: AppContainer, contentPadding: PaddingValues, onBac
             item { Section("App updates", first = true) }
             item { AppUpdateSection(container) }
 
+            item { Section("Playback") }
+            item { PlaybackSettings(prefs) }
+
             item { Section("yt-dlp") }
             item {
                 Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {

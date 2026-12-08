@@ -6,6 +6,15 @@ enum class Dir(val dx: Int, val dy: Int) {
     UP(0, -1), DOWN(0, 1), LEFT(-1, 0), RIGHT(1, 0);
 
     fun opposite(d: Dir) = dx == -d.dx && dy == -d.dy
+
+    /** A quarter turn: clockwise is a right turn from the snake's point of view. */
+    fun turned(clockwise: Boolean): Dir =
+        when (this) {
+            UP -> if (clockwise) RIGHT else LEFT
+            RIGHT -> if (clockwise) DOWN else UP
+            DOWN -> if (clockwise) LEFT else RIGHT
+            LEFT -> if (clockwise) UP else DOWN
+        }
 }
 
 data class Cell(val x: Int, val y: Int)
@@ -32,6 +41,9 @@ class SnakeGame(val cols: Int, val rows: Int, private val random: Random) {
     }
 
     val head get() = body.first()
+
+    /** Where the snake will be heading once its queued turns are taken. */
+    val heading get() = queued.lastOrNull() ?: dir
 
     /** Queues a turn; returns false if it would reverse or repeat the direction. */
     fun turn(d: Dir): Boolean {

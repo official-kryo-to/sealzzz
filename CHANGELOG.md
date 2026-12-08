@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.5.0 — 2026-12-08
+
+### Added
+- **Music from your phone.** Add → *From your phone*: pick one or many audio files, or a whole
+  folder (subfolders included, up to 2,000 files). Tokkie copies them into its library and reads
+  their tags and embedded cover art; untagged files use their name ("Artist - Song.mp3").
+  Importing a folder also makes a playlist with the folder's name. Picking the same file again
+  is skipped.
+- **Playback settings** (Settings → Playback):
+  - Crossfade (off to 12 s): the end of a track fades into the next one.
+  - Playback speed (0.5×–2×).
+  - Skip silence.
+  - The phone's equalizer presets, and bass boost.
+- **New touch controls in the Arcade:**
+  - *Beat Drop* has hold notes (keep your finger down until the tail ends) and swipe notes
+    (arrows: flick in any direction).
+  - *Wave Rider*: swipe down in mid-air to slam back to the ground, so you can jump again
+    sooner.
+  - *Pulse Dodge*: hold the left or right side to spin, or drag as before.
+  - *Beat Snake*: tap the left or right side to turn that way, or swipe as before.
+
+### Changed
+- **Track games run on their own render thread.** The game is drawn straight into a surface by
+  a dedicated thread with its own vsync. The UI thread only handles touches and the score
+  overlay. Recomposition, layout or garbage collection in the rest of the app can't drop game
+  frames any more. The player's position is sampled once per frame on the main thread, and
+  extrapolated in between.
+- **New look for the games.** They are always dark, with an accent colour taken from the
+  track's cover. Playfields glow and beat with the music; perfect hits, fever mode, trails,
+  orbs and particles use the accent.
+
 ## 1.4.0 — 2026-12-07
 
 ### Added

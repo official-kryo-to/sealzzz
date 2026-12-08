@@ -38,6 +38,8 @@ sealed interface RiderEvent {
 /** Wave Rider rules: one jump at a time, a parabola in time, collisions judged on the beat. */
 class RiderSession(val course: List<Obstacle>, val jumpMs: Long = 520, startLives: Int = 3) {
     private var jumpStart: Long? = null
+    private var slamAt: Long? = null
+    private var slamFrom = 0f
     private var next = 0
     private val resolved = BooleanArray(course.size)
     var lives = startLives; private set
@@ -57,9 +59,18 @@ class RiderSession(val course: List<Obstacle>, val jumpMs: Long = 520, startLive
 
     /** Starts a jump if the player is on the ground. */
     fun jump(t: Long): Boolean {
-        val s = jumpStart
-        if (s != null && t - s < jumpMs) return false
+        if (heightAt(t) > 0f) return false
         jumpStart = t
+        slamAt = null
+        return true
+    }
+
+    /** Drops straight down from mid-air (a swipe down), landing in [SLAM_MS] so the next jump can come sooner. */
+    fun slam(t: Long): Boolean {
+        val h = heightAt(t)
+        if (h <= 0f || slamAt != null) return false
+        slamFrom = h
+        slamAt = t
         return true
     }
 
@@ -68,11 +79,16 @@ class RiderSession(val course: List<Obstacle>, val jumpMs: Long = 520, startLive
         val s = jumpStart ?: return 0f
         val tau = (t - s).toFloat() / jumpMs
         if (tau <= 0f || tau >= 1f) return 0f
-        return 4f * tau * (1f - tau)
+        val arc = 4f * tau * (1f - tau)
+        val slam = slamAt ?: return arc
+        if (t < slam) return arc
+        val p = (t - slam).toFloat() / SLAM_MS
+        return if (p >= 1f) 0f else minOf(arc, slamFrom * (1f - p * p))
     }
 
     /** How far through the current jump the player is, 0..1 (0 on the ground). */
     fun jumpProgress(t: Long): Float {
+        if (heightAt(t) <= 0f) return 0f
         val s = jumpStart ?: return 0f
         val tau = (t - s).toFloat() / jumpMs
         return if (tau <= 0f || tau >= 1f) 0f else tau
@@ -118,4 +134,8 @@ class RiderSession(val course: List<Obstacle>, val jumpMs: Long = 520, startLive
     }
 
     val accuracy: Float get() = if (blocksSeen == 0) 0f else cleared.toFloat() / blocksSeen
+
+    companion object {
+        const val SLAM_MS = 110L
+    }
 }

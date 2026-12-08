@@ -16,6 +16,7 @@ class SongClock(private val position: () -> Long, private val playing: () -> Boo
     private var baseNanos = UNSET
     private var baseMs = 0.0
 
+    @Synchronized
     fun onFrame(frameNanos: Long): Long {
         val pos = position().toDouble()
         if (!playing() || baseNanos == UNSET) {
@@ -31,10 +32,12 @@ class SongClock(private val position: () -> Long, private val playing: () -> Boo
     }
 
     /** Song time at [uptimeMs] (a touch event's timestamp). */
+    @Synchronized
     fun at(uptimeMs: Long): Long =
         if (baseNanos == UNSET) position() - offsetMs
         else (baseMs + (uptimeMs * 1_000_000L - baseNanos) / 1e6 - offsetMs).toLong()
 
+    @Synchronized
     fun reset() {
         baseNanos = UNSET
     }

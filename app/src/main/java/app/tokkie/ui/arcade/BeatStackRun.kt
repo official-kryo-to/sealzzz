@@ -14,7 +14,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -122,10 +125,12 @@ class BeatStackRun(setup: TrackGameSetup) : TrackGameRun() {
         awaitPointerEventScope {
             while (true) {
                 val event = awaitPointerEvent()
-                for (change in event.changes) {
-                    if (!change.changedToDown()) continue
-                    change.consume()
-                    if (live()) drop(songTime(change.uptimeMillis))
+                synchronized(lock) {
+                    for (change in event.changes) {
+                        if (!change.changedToDown()) continue
+                        change.consume()
+                        if (live()) drop(songTime(change.uptimeMillis))
+                    }
                 }
             }
         }
@@ -136,6 +141,7 @@ class BeatStackRun(setup: TrackGameSetup) : TrackGameRun() {
         val w = size.width
         val h = size.height
         val fg = c.onSurface
+        val accent = c.primary
         layerPx = 26.dp.toPx()
         baseY = h - 36.dp.toPx()
         areaX = 20.dp.toPx()
@@ -155,8 +161,10 @@ class BeatStackRun(setup: TrackGameSetup) : TrackGameRun() {
             m += 10
         }
         // Edges flash on the beat: that's when the slab touches them.
-        drawRect(fg, Offset(areaX - 3.dp.toPx(), 0f), Size(2.dp.toPx(), h), alpha = 0.08f + 0.5f * pulse)
-        drawRect(fg, Offset(areaX + areaW + 1.dp.toPx(), 0f), Size(2.dp.toPx(), h), alpha = 0.08f + 0.5f * pulse)
+        drawRect(accent, Offset(areaX - 3.dp.toPx(), 0f), Size(2.dp.toPx(), h), alpha = 0.12f + 0.6f * pulse)
+        drawRect(accent, Offset(areaX + areaW + 1.dp.toPx(), 0f), Size(2.dp.toPx(), h), alpha = 0.12f + 0.6f * pulse)
+        drawRect(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.18f * pulse), Color.Transparent), startX = 0f, endX = areaX + 24.dp.toPx()), Offset.Zero, Size(areaX + 24.dp.toPx(), h))
+        drawRect(Brush.horizontalGradient(listOf(Color.Transparent, accent.copy(alpha = 0.18f * pulse)), startX = w - areaX - 24.dp.toPx(), endX = w), Offset(w - areaX - 24.dp.toPx(), 0f), Size(areaX + 24.dp.toPx(), h))
 
         // Ground and tower (only the visible layers).
         val groundY = baseY + cam
@@ -169,12 +177,12 @@ class BeatStackRun(setup: TrackGameSetup) : TrackGameRun() {
             val l = layers[i]
             val shade = 0.55f + 0.45f * ((i % 10) / 9f)
             val gap = 1.dp.toPx()
-            drawRect(fg, Offset(areaX + l.left * areaW, y + gap), Size(l.width * areaW, layerPx - gap), alpha = shade)
+            drawRect(lerp(fg, accent, (i % 10) / 12f), Offset(areaX + l.left * areaW, y + gap), Size(l.width * areaW, layerPx - gap), alpha = shade)
         }
         val flash = t - dropFlashAt
         if (flash in 0..220 && layers.size > 1) {
             val l = layers.last()
-            drawRect(fg, Offset(areaX + l.left * areaW - 4.dp.toPx(), yOf(layers.size - 2) - 4.dp.toPx()), Size(l.width * areaW + 8.dp.toPx(), layerPx + 8.dp.toPx()), alpha = 0.3f * (1f - flash / 220f), style = Stroke(2.dp.toPx()))
+            drawRect(accent, Offset(areaX + l.left * areaW - 4.dp.toPx(), yOf(layers.size - 2) - 4.dp.toPx()), Size(l.width * areaW + 8.dp.toPx(), layerPx + 8.dp.toPx()), alpha = 0.6f * (1f - flash / 220f), style = Stroke(2.dp.toPx()))
         }
 
         // The moving slab.
@@ -182,8 +190,9 @@ class BeatStackRun(setup: TrackGameSetup) : TrackGameRun() {
             val sl = game.sliderLeft(t)
             val y = yOf(layers.size - 1)
             val near = grid.distanceToBeat(t) <= StackGame.ON_BEAT_MS
+            drawRect(accent, Offset(areaX + sl * areaW - 4.dp.toPx(), y - 4.dp.toPx()), Size(game.width * areaW + 8.dp.toPx(), layerPx + 7.dp.toPx()), alpha = 0.2f)
             drawRect(fg, Offset(areaX + sl * areaW, y), Size(game.width * areaW, layerPx - 1.dp.toPx()))
-            if (near) drawRect(fg, Offset(areaX + sl * areaW - 3.dp.toPx(), y - 3.dp.toPx()), Size(game.width * areaW + 6.dp.toPx(), layerPx + 5.dp.toPx()), alpha = 0.5f, style = Stroke(1.5f.dp.toPx()))
+            if (near) drawRect(accent, Offset(areaX + sl * areaW - 3.dp.toPx(), y - 3.dp.toPx()), Size(game.width * areaW + 6.dp.toPx(), layerPx + 5.dp.toPx()), alpha = 0.5f, style = Stroke(1.5f.dp.toPx()))
             // Where it would land.
             val top = layers.last()
             drawLine(c.outline, Offset(areaX + top.left * areaW, y + layerPx), Offset(areaX + top.left * areaW, y + layerPx * 0.5f), 1.dp.toPx())
@@ -205,8 +214,8 @@ class BeatStackRun(setup: TrackGameSetup) : TrackGameRun() {
             }
         }
 
-        with(particles) { draw(t, fg) }
-        with(perfectPop) { draw(labels, t, fg, 700) }
+        with(particles) { draw(t, accent) }
+        with(perfectPop) { draw(labels, t, accent, 700) }
         with(pointsPop) { draw(labels, t, c.onSurfaceVariant, 600) }
         with(beatPop) { draw(labels, t, fg, 650) }
         if (game.over) with(labels) { label("TOWER DOWN", Offset(w / 2, h * 0.3f), fg, 24) }

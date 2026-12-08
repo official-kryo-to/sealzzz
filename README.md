@@ -24,6 +24,9 @@ no accounts.
 - **Playlists and albums.** A YouTube or YouTube Music playlist, a SoundCloud set, a Bandcamp,
   Mixcloud or Audiomack album/playlist is split into one download per track (up to 300); with
   "Library only" selected it's also saved as a Tokkie playlist of the same name.
+- **Music already on your phone.** Add → *From your phone* imports one or many audio files, or
+  a whole folder (as a playlist named after it). Tags and embedded covers are read; untagged
+  files are named from their file name.
 - **Clean titles.** Real track metadata is used when the site has it (TikTok sounds, YouTube
   Music, SoundCloud). Otherwise "Artist - Song (Official Video)" becomes *Song* by *Artist*,
   and channel names lose " - Topic" and "VEVO".
@@ -37,6 +40,8 @@ no accounts.
   in the notification. It has a mini player, a full Now Playing screen (cover, seek bar,
   shuffle, repeat off/all/one, favourite) and a queue you can reorder or trim. A sleep timer
   is included. Queue and position survive process death and are restored on relaunch.
+  Settings → *Playback* has crossfade (up to 12 s), playback speed, skip silence, and the phone's
+  equalizer presets with bass boost.
 - **Library and playlists.** Search, and sort by recent, title or artist. You can have any
   number of playlists, each with a gallery cover (photo picker) or an automatic 2×2 grid
   built from its first four tracks. Reorder by drag, and add one track to several playlists.
@@ -52,12 +57,17 @@ no accounts.
   `app/build.gradle.kts`; it must be public and have a published (non-pre-release) release
   whose tag is `vX.Y.Z`, which the CI workflow creates when you push such a tag.
 - **Arcade.** Eight games made from your own music. Five are played to a track you pick, with
-  levels built from the beats and tempo Tokkie detects in it: *Beat Drop* (four-lane rhythm),
-  *Wave Rider* (one-tap runner), *Beat Stack* (stack slabs on the beat), *Pulse Dodge* (slip
-  through rings that hit on the beat) and *Beat Snake* (snake that moves on the beat). Three
+  levels built from the beats and tempo Tokkie detects in it:
+  - *Beat Drop*: four-lane rhythm with tap, hold and swipe notes.
+  - *Wave Rider*: a runner where you tap to jump and swipe down to slam.
+  - *Beat Stack*: stack slabs on the beat.
+  - *Pulse Dodge*: slip through rings that hit on the beat; hold a side to spin, or drag.
+  - *Beat Snake*: a snake that moves on the beat; swipe, or tap a side to turn. Three
   use your whole library: *Guess the Tok* (speed quiz over snippets), *Cover Match* (memory
-  with your covers) and *Title Scramble* (unscramble a word from what's playing). Games run on
-  a vsync-locked loop with touch-time judging and an Audio sync setting for Bluetooth delay.
+  with your covers) and *Title Scramble* (unscramble a word from what's playing). Track games
+  draw on their own render thread, straight into a surface, in a dark theme tinted by the
+  track's cover. Touches are judged by their own timestamps, and an Audio sync setting covers
+  Bluetooth delay.
   Best scores are kept.
 - **Tokkie Wrapped.** A tap-through story of your listening (month, year or all time): minutes,
   top tracks and artists, your listening clock and style, streaks and Arcade records, ending
@@ -180,6 +190,9 @@ That way nobody installs an APK that can't be updated later.
 - the app updater's pure logic: tag/semver parsing and ordering, the daily check rule, ABI
   APK selection, `SHA256SUMS.txt` parsing, and GitHub release JSON parsing (drafts,
   pre-releases and non-HTTPS assets are ignored)
+- local import (audio detection, tag/file-name titles, duplicate keys), crossfade curves and
+  timing, Beat Drop hold/swipe notes and charts, the Wave Rider slam, and Beat Snake's relative
+  turns
 - title/artist cleanup for video titles, playlist listings, and per-site ids
 - the exact yt-dlp argument list, and parsing of its JSON result, including the TikTok
   "original sound" fallback to the caption and uploader
@@ -208,7 +221,9 @@ app/src/main/java/app/tokkie/
   stats/      ListenTracker, Wrapped (pure stats engine), StatsRepository
   update/     AppUpdater (GitHub Releases check, download, verify, PackageInstaller), Releases
   download/   Links, AudioDownloader (yt-dlp command), DownloadQueue, DownloadService
-  playback/   PlaybackService (MediaSessionService), PlayerConnection, QueueStore, SleepTimer
+  importer/   LocalImporter (files and folders from the phone)
+  playback/   PlaybackService (MediaSessionService), PlayerConnection, QueueStore, SleepTimer,
+              Crossfader, AudioEffects
   data/       Room (Track, Playlist, PlaylistTrack), LibraryRepository, CoverStore, Prefs
   ui/         Compose screens: library, playlists, add, player, settings/about
 ```

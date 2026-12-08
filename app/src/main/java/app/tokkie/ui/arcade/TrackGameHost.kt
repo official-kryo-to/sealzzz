@@ -1,5 +1,15 @@
 package app.tokkie.ui.arcade
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.DisposableEffect
+import android.view.SurfaceView
+import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -77,6 +87,9 @@ abstract class TrackGameRun {
     /** One shared particle pool per run. */
     val particles = Particles()
 
+    /** Guards game state: the render thread steps/draws under it, touch handlers mutate under it. */
+    val lock = Any()
+
     /** One-line instructions shown during the countdown. */
     abstract val hint: String
 
@@ -90,7 +103,10 @@ abstract class TrackGameRun {
 
     abstract fun DrawScope.draw(t: Long, c: ColorScheme)
 
-    /** Pointer handling; [songTime] maps an event's uptime to song time, [live] is false while paused. */
+    /**
+     * Pointer handling (UI thread); [songTime] maps an event's uptime to song time, [live] is false
+     * while paused. Mutate game state only inside `synchronized(lock)`.
+     */
     abstract suspend fun PointerInputScope.input(songTime: (Long) -> Long, live: () -> Boolean)
 
     @Composable open fun BoxScope.Hud(c: ColorScheme) {}
@@ -115,22 +131,43 @@ fun TrackGameScreen(
     LaunchedEffect(Unit) { container.player.pause() }
     val title = if (game == Game.BEAT_DROP) "${game.title} · ${difficulty.label}" else game.title
 
-    GameScaffold(title = title, onClose = onExit) {
-        when (val b = beats) {
-            BeatsState.Loading -> CenterMessage("Listening for the beat…", track?.title, busy = true)
-            is BeatsState.Failed -> CenterMessage("Can't play this one", b.message, action = "Back" to onExit)
-            is BeatsState.Ready -> {
-                val t = track ?: return@GameScaffold
-                val grid = remember(b) { Tempo.estimate(b.onsets) ?: BeatGrid(500, 0) }
-                key(attempt) {
-                    TrackGameRunHost(
-                        container = container,
-                        game = game,
-                        track = t,
-                        run = remember { create(TrackGameSetup(t, b.onsets, grid, difficulty)) },
-                        onRetry = { attempt++ },
-                        onExit = onExit,
-                    )
+    val accent by produceState<Color?>(null, track?.coverPath) {
+        value = withContext(Dispatchers.IO) { CoverAccent.of(track?.coverPath) } ?: CoverAccent.FALLBACK
+    }
+    val scheme = gameColors(MaterialTheme.colorScheme, accent ?: CoverAccent.FALLBACK)
+    val view = LocalView.current
+    DisposableEffect(Unit) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val before = controller?.isAppearanceLightStatusBars
+        val navBefore = controller?.isAppearanceLightNavigationBars
+        controller?.isAppearanceLightStatusBars = false
+        controller?.isAppearanceLightNavigationBars = false
+        onDispose {
+            if (before != null) controller.isAppearanceLightStatusBars = before
+            if (navBefore != null) controller.isAppearanceLightNavigationBars = navBefore
+        }
+    }
+
+    MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+        GameScaffold(title = title, onClose = onExit) {
+            when (val b = beats) {
+                BeatsState.Loading -> CenterMessage("Listening for the beat…", track?.title, busy = true)
+                is BeatsState.Failed -> CenterMessage("Can't play this one", b.message, action = "Back" to onExit)
+                is BeatsState.Ready -> {
+                    val t = track ?: return@GameScaffold
+                    if (accent == null) return@GameScaffold
+                    val grid = remember(b) { Tempo.estimate(b.onsets) ?: BeatGrid(500, 0) }
+                    key(attempt) {
+                        TrackGameRunHost(
+                            container = container,
+                            game = game,
+                            track = t,
+                            run = remember { create(TrackGameSetup(t, b.onsets, grid, difficulty)) },
+                            onRetry = { attempt++ },
+                            onExit = onExit,
+                        )
+                    }
                 }
             }
         }
@@ -148,35 +185,47 @@ private fun TrackGameRunHost(
 ) {
     val audio = rememberGameAudio()
     val offset by container.prefs.gameOffsetMs.collectAsStateWithLifecycle()
-    val clock = remember { SongClock({ audio.positionMs }, { audio.player.isPlaying }) }
+    val sampler = remember { AudioSampler(audio) }
+    val clock = remember { SongClock(sampler::estimate) { sampler.playing } }
     clock.offsetMs = offset.toLong()
-    val tick = remember { mutableLongStateOf(-offset.toLong()) }
     var phase by remember { mutableStateOf(Phase.Countdown) }
     var paused by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<RunResult?>(null) }
     var previousBest by remember { mutableStateOf<Int?>(null) }
+    var ending by remember { mutableStateOf<Boolean?>(null) }
     val scope = rememberCoroutineScope()
     val view = LocalView.current
-    run.haptic = { view.performHapticFeedback(it) }
-    val measurer = rememberTextMeasurer(cacheSize = 32)
+    run.haptic = { kind -> view.post { view.performHapticFeedback(kind) } }
+    val measurer = rememberTextMeasurer(cacheSize = 64)
     run.labels = remember(measurer) { CanvasLabels(measurer) }
+    val colors = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    val loop =
+        remember {
+            GameRenderLoop(run, clock, sampler, colors, density) { completed -> view.post { ending = completed } }
+                .also { it.lastT = -offset.toLong() }
+        }
 
+    DisposableEffect(Unit) {
+        sampler.start()
+        onDispose {
+            sampler.stop()
+            loop.release()
+        }
+    }
     LaunchedEffect(Unit) { audio.load(track.filePath) }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         if (phase == Phase.Playing) {
             paused = true
-            audio.pause()
         }
     }
-    BackHandler(enabled = phase == Phase.Playing && !paused) {
-        paused = true
-        audio.pause()
-    }
+    BackHandler(enabled = phase == Phase.Playing && !paused) { paused = true }
 
     fun finish(completed: Boolean) {
         if (phase == Phase.Results) return
+        loop.active = false
         audio.pause()
-        val r = run.result(completed)
+        val r = synchronized(run.lock) { run.result(completed) }
         result = r
         phase = Phase.Results
         scope.launch {
@@ -187,24 +236,17 @@ private fun TrackGameRunHost(
         }
     }
 
+    LaunchedEffect(ending) { ending?.let { finish(it) } }
     LaunchedEffect(phase, paused) {
-        if (phase != Phase.Playing || paused) return@LaunchedEffect
-        clock.reset()
-        audio.play()
-        while (isActive) {
-            withFrameNanos { nanos ->
-                val t = clock.onFrame(nanos)
-                run.step(t)
-                tick.longValue = t
-            }
-            if (run.over) {
-                finish(completed = false)
-                break
-            }
-            if (audio.isEnded || run.done(tick.longValue)) {
-                finish(completed = true)
-                break
-            }
+        if (phase != Phase.Playing) return@LaunchedEffect
+        if (paused) {
+            loop.active = false
+            audio.pause()
+            sampler.sample()
+        } else {
+            clock.reset()
+            audio.play()
+            loop.active = true
         }
     }
 
@@ -228,16 +270,16 @@ private fun TrackGameRunHost(
         return
     }
 
-    val colors = MaterialTheme.colorScheme
     Box(Modifier.fillMaxSize()) {
-        Canvas(
+        AndroidView(
+            factory = { ctx -> SurfaceView(ctx).apply { holder.addCallback(loop) } },
+            modifier = Modifier.fillMaxSize(),
+        )
+        Box(
             Modifier.fillMaxSize().pointerInput(run) {
                 with(run) { input(clock::at) { phase == Phase.Playing && !paused } }
             }
-        ) {
-            val t = tick.longValue // read in the draw phase only: redraws, never recomposes
-            with(run) { draw(t, colors) }
-        }
+        )
         with(run) { Hud(colors) }
         if (phase == Phase.Countdown) {
             Column(Modifier.align(Alignment.Center).padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {

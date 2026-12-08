@@ -10,6 +10,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.CommandButton
@@ -28,6 +29,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -46,6 +48,9 @@ class PlaybackService : MediaSessionService() {
     private val handler = Handler(Looper.getMainLooper())
     private var session: MediaSession? = null
     private lateinit var player: ExoPlayer
+    private lateinit var crossfader: Crossfader
+    private var effects: AudioEffects? = null
+    private var tailEffects: AudioEffects? = null
     private val container by lazy { AppContainer.get(this) }
     private val currentId = MutableStateFlow<Long?>(null)
     private val listens by lazy {
@@ -81,6 +86,7 @@ class PlaybackService : MediaSessionService() {
         player.repeatMode = container.prefs.savedRepeatMode
 
         container.sleepTimer.attach(player)
+        setUpSound()
 
         val openApp =
             PendingIntent.getActivity(
@@ -134,6 +140,34 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    /** Crossfade, speed, skip silence and effects follow the settings live. */
+    private fun setUpSound() {
+        val prefs = container.prefs
+        crossfader = Crossfader(this, player)
+        effects = AudioEffects(player.audioSessionId)
+        crossfader.onTailCreated = { tail ->
+            tail.playbackParameters = player.playbackParameters
+            tailEffects = AudioEffects(tail.audioSessionId).also { it.apply(prefs.eqPreset.value, prefs.bassBoost.value) }
+        }
+        crossfader.start()
+        scope.launch { prefs.crossfadeMs.collect { crossfader.fadeMs = it } }
+        scope.launch {
+            prefs.playbackSpeed.collect { speed ->
+                val params = PlaybackParameters(speed)
+                player.playbackParameters = params
+                crossfader.setSpeed(params)
+            }
+        }
+        scope.launch { prefs.skipSilence.collect { player.skipSilenceEnabled = it } }
+        scope.launch {
+            combine(prefs.eqPreset, prefs.bassBoost) { eq, bass -> eq to bass }
+                .collect { (eq, bass) ->
+                    effects?.apply(eq, bass)
+                    tailEffects?.apply(eq, bass)
+                }
+        }
+    }
+
     private fun updateFavoriteButton(isFavorite: Boolean) {
         val button =
             CommandButton.Builder(if (isFavorite) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED)
@@ -159,6 +193,9 @@ class PlaybackService : MediaSessionService() {
         listens.onPlaying(false)
         if (::player.isInitialized) container.queueStore.save(player)
         container.sleepTimer.detach()
+        if (::crossfader.isInitialized) crossfader.release()
+        effects?.release()
+        tailEffects?.release()
         session?.run {
             player.release()
             release()

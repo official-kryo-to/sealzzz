@@ -22,18 +22,49 @@ class RhythmSession(val notes: List<Note>) {
     fun judgementOf(i: Int): Judgement? = judged[i]
 
     val judgedCount get() = counts.sum()
-    val finished get() = judgedCount == notes.size
+    val finished get() = judgedCount == notes.size && holding.all { it == null }
 
     val multiplier: Int get() = 1 + minOf(combo, 60) / 20
 
-    /** A tap on [lane] at song time [t]; returns the judgement, or null if no note was near. */
-    fun press(lane: Int, t: Long): Pair<Int, Judgement>? {
+    private val holding = arrayOfNulls<Int>(Charts.LANES)
+    var holdsDone = 0; private set
+    var holdsBroken = 0; private set
+
+    /** Index of the hold note being held in [lane], if any. */
+    fun heldNote(lane: Int): Int? = holding.getOrNull(lane)
+
+    /** A finger lifted from [lane] at [t]: finishes or breaks a hold in progress. True if it was completed. */
+    fun release(lane: Int, t: Long): Boolean? {
+        val i = holding.getOrNull(lane) ?: return null
+        holding[lane] = null
+        return if (t >= notes[i].endMs - HOLD_GRACE_MS) {
+            completeHold()
+            true
+        } else {
+            holdsBroken++
+            combo = 0
+            false
+        }
+    }
+
+    private fun completeHold() {
+        holdsDone++
+        combo++
+        maxCombo = maxOf(maxCombo, combo)
+        score += HOLD_POINTS * multiplier
+    }
+
+    /**
+     * A tap on [lane] at song time [t] (or, with [flick], a swipe that started at [t]); returns the
+     * judgement, or null if no note was near. Taps hit tap and hold notes, swipes hit flick notes.
+     */
+    fun press(lane: Int, t: Long, flick: Boolean = false): Pair<Int, Judgement>? {
         var best = -1
         var bestDelta = Long.MAX_VALUE
         var i = nextUnjudged
         while (i < notes.size && notes[i].timeMs <= t + Judgement.GOOD.windowMs) {
             val n = notes[i]
-            if (judged[i] == null && n.lane == lane) {
+            if (judged[i] == null && n.lane == lane && (n.kind == NoteKind.FLICK) == flick) {
                 val d = abs(n.timeMs - t)
                 if (d <= Judgement.GOOD.windowMs && d < bestDelta) {
                     best = i
@@ -48,6 +79,7 @@ class RhythmSession(val notes: List<Note>) {
         errorCount++
         lastErrorMs = t - notes[best].timeMs
         record(best, j)
+        if (notes[best].kind == NoteKind.HOLD) holding[lane] = best
         return best to j
     }
 
@@ -63,8 +95,26 @@ class RhythmSession(val notes: List<Note>) {
     /** A sync offset change worth suggesting after a run, or null if timing was already centred. */
     val suggestedOffsetChange: Long? get() = meanErrorMs?.takeIf { kotlin.math.abs(it) >= 18 }
 
+    /** Is a flick note in [lane] close enough to [t] that a touch there should wait for a swipe? */
+    fun flickNear(lane: Int, t: Long): Boolean {
+        var i = nextUnjudged
+        while (i < notes.size && notes[i].timeMs <= t + Judgement.GOOD.windowMs) {
+            val n = notes[i]
+            if (judged[i] == null && n.lane == lane && n.kind == NoteKind.FLICK && abs(n.timeMs - t) <= Judgement.GOOD.windowMs) return true
+            i++
+        }
+        return false
+    }
+
     /** Marks notes that passed the window as missed; returns how many were missed now. */
     fun update(t: Long): Int {
+        for (lane in holding.indices) {
+            val i = holding[lane] ?: continue
+            if (t >= notes[i].endMs) {
+                holding[lane] = null
+                completeHold()
+            }
+        }
         var missed = 0
         while (nextUnjudged < notes.size) {
             val i = nextUnjudged
@@ -103,6 +153,9 @@ class RhythmSession(val notes: List<Note>) {
     val grade: String get() = gradeFor(accuracy)
 
     companion object {
+        const val HOLD_GRACE_MS = 150L
+        const val HOLD_POINTS = 150
+
         fun gradeFor(accuracy: Float) =
             when {
                 accuracy >= 0.95f -> "S"

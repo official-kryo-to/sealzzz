@@ -91,7 +91,10 @@ enum class Difficulty(val label: String, val minGapMs: Long, val minStrength: Fl
     FRENZY("Frenzy", 150, 0.10f, 1000),
 }
 
-data class Note(val timeMs: Long, val lane: Int)
+enum class NoteKind { TAP, HOLD, FLICK }
+
+/** A Beat Drop note. HOLD notes last until [endMs]; FLICK notes are hit with a swipe. */
+data class Note(val timeMs: Long, val lane: Int, val kind: NoteKind = NoteKind.TAP, val endMs: Long = timeMs)
 
 object Charts {
     const val LANES = 4
@@ -123,8 +126,34 @@ object Charts {
             prevLane = lane
             prevTime = o.timeMs
         }
-        return notes
+        return withSpecialNotes(notes, picked, difficulty, rng)
     }
+
+    /**
+     * Turns some notes into holds (on a long gap, held until shortly before that lane's next note)
+     * and flicks (on strong non-bass hits). Chords stay taps.
+     */
+    private fun withSpecialNotes(notes: List<Note>, onsets: List<Onset>, difficulty: Difficulty, rng: java.util.Random): List<Note> {
+        val strength = onsets.associate { it.timeMs to it }
+        val chord = notes.groupingBy { it.timeMs }.eachCount()
+        return notes.mapIndexed { i, n ->
+            if ((chord[n.timeMs] ?: 1) > 1) return@mapIndexed n
+            val nextAny = notes.asSequence().drop(i + 1).firstOrNull { it.timeMs > n.timeMs }?.timeMs ?: (n.timeMs + 2_000)
+            val nextSame = notes.asSequence().drop(i + 1).firstOrNull { it.lane == n.lane }?.timeMs ?: (n.timeMs + 4_000)
+            val o = strength[n.timeMs]
+            val roll = rng.nextFloat()
+            val holdEnd =
+                if (difficulty == Difficulty.CHILL) minOf(nextAny - 250, n.timeMs + 1_800) else minOf(nextSame - 300, n.timeMs + 1_800)
+            when {
+                holdEnd - n.timeMs >= HOLD_MIN_MS && roll < 0.22f -> n.copy(kind = NoteKind.HOLD, endMs = holdEnd)
+                o != null && !o.bass && o.strength > 0.6f && roll > 0.86f && n.timeMs - (notes.getOrNull(i - 1)?.timeMs ?: 0) >= 250 ->
+                    n.copy(kind = NoteKind.FLICK)
+                else -> n
+            }
+        }
+    }
+
+    const val HOLD_MIN_MS = 450L
 
     /** Greedy: strongest first, rejecting anything closer than [gapMs] to an accepted onset. */
     fun spaced(onsets: List<Onset>, gapMs: Long): List<Onset> {

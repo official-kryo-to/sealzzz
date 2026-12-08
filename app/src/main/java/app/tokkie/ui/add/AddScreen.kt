@@ -1,5 +1,11 @@
 package app.tokkie.ui.add
 
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.AudioFile
+import androidx.compose.foundation.border
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import android.content.ClipboardManager
 import app.tokkie.ui.theme.tokkieTopBarColors
 import android.content.Context
@@ -102,6 +108,15 @@ fun AddScreen(container: AppContainer, draft: AddDraft, contentPadding: PaddingV
     var playlistMenu by remember { mutableStateOf(false) }
 
     val effectiveTarget = draft.playlistOverride ?: target
+    val importState by container.importer.state.collectAsStateWithLifecycle()
+    val pickFiles =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+            if (uris.isNotEmpty()) container.importer.importFiles(uris, effectiveTarget)
+        }
+    val pickFolder =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri != null) container.importer.importFolder(uri, effectiveTarget)
+        }
     val urls = remember(draft.text) { Links.extractUrls(draft.text) }
 
     fun submit() {
@@ -185,6 +200,74 @@ fun AddScreen(container: AppContainer, draft: AddDraft, contentPadding: PaddingV
                                     container.prefs.setTargetPlaylistId(p.playlist.id)
                                 },
                             )
+                        }
+                    }
+                }
+            }
+            item(key = "local") {
+                Column(Modifier.fillMaxWidth().border(hairline(), MaterialTheme.shapes.medium).padding(16.dp)) {
+                    Text("FROM YOUR PHONE", style = MonoSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "MP3, M4A, FLAC, OGG, Opus, WAV… Copied into Tokkie with their tags and cover art. A folder becomes a playlist.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { runCatching { pickFiles.launch(arrayOf("audio/*")) } },
+                            enabled = !importState.running,
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        ) {
+                            Icon(Icons.Outlined.AudioFile, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Files")
+                        }
+                        OutlinedButton(
+                            onClick = { runCatching { pickFolder.launch(null) } },
+                            enabled = !importState.running,
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        ) {
+                            Icon(Icons.Outlined.FolderOpen, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Folder")
+                        }
+                    }
+                    val st = importState
+                    if (st.running || st.finished) {
+                        Spacer(Modifier.height(12.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(st.label, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    when {
+                                        st.running && st.total == 0 -> "Looking for audio…"
+                                        st.running -> "Importing ${st.processed + 1} of ${st.total}…"
+                                        st.total == 0 -> "No audio files found"
+                                        else ->
+                                            buildString {
+                                                append("Added ${st.added}")
+                                                if (st.skipped > 0) append(" · ${st.skipped} already here")
+                                                if (st.failed > 0) append(" · ${st.failed} couldn't be read")
+                                                st.playlistName?.let { append(" · playlist “$it”") }
+                                            }
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (!st.running) IconButton(onClick = container.importer::dismiss) { Icon(Icons.Outlined.Close, "Dismiss") }
+                        }
+                        if (st.running) {
+                            Spacer(Modifier.height(8.dp))
+                            val fg = MaterialTheme.colorScheme.onSurface
+                            val bg = MaterialTheme.colorScheme.outlineVariant
+                            val bar = Modifier.fillMaxWidth().height(2.dp)
+                            if (st.total > 0) LinearProgressIndicator(progress = { st.processed / st.total.toFloat() }, modifier = bar, color = fg, trackColor = bg, gapSize = 0.dp, drawStopIndicator = {})
+                            else LinearProgressIndicator(bar, color = fg, trackColor = bg, gapSize = 0.dp)
                         }
                     }
                 }
