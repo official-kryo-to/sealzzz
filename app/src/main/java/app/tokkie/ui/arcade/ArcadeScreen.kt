@@ -90,6 +90,7 @@ fun ArcadeScreen(
     onPlayLibrary: (Game) -> Unit,
     onPasteLink: () -> Unit,
     onOpenSettings: () -> Unit,
+    onCalibrate: () -> Unit = {},
 ) {
     val tracks by container.library.allTracks.collectAsStateWithLifecycle(null)
     val best by container.stats.bestPerGame.collectAsStateWithLifecycle(emptyMap())
@@ -154,7 +155,7 @@ fun ArcadeScreen(
                     onPlay = { onPlayLibrary(game) },
                 )
             }
-            item(key = "sync") { AudioSyncCard(container) }
+            item(key = "sync") { AudioSyncCard(container, onCalibrate) }
         }
     }
 
@@ -202,8 +203,10 @@ private fun SectionLabel(text: String) =
 
 /** Headphones and speakers add delay; this shifts every rhythm game to match. */
 @Composable
-private fun AudioSyncCard(container: AppContainer) {
+private fun AudioSyncCard(container: AppContainer, onCalibrate: () -> Unit) {
     val offset by container.prefs.gameOffsetMs.collectAsStateWithLifecycle()
+    val steady by container.prefs.gameSteady60.collectAsStateWithLifecycle()
+    val fps by container.prefs.gameShowFps.collectAsStateWithLifecycle()
     Column(
         Modifier.fillMaxWidth().padding(top = 12.dp).border(hairline(), MaterialTheme.shapes.large).padding(16.dp)
     ) {
@@ -211,7 +214,7 @@ private fun AudioSyncCard(container: AppContainer) {
             Column(Modifier.weight(1f)) {
                 Text("Audio sync", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "If hits feel late, raise it (Bluetooth often needs 150–250 ms). Beat Drop suggests a value after each run.",
+                    "Notes ahead of the music, or hits that feel late? Headphones add delay (Bluetooth often 150–250 ms). Calibrate by ear, or set it yourself.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -229,9 +232,25 @@ private fun AudioSyncCard(container: AppContainer) {
             )
             OutlinedButton(onClick = { container.prefs.setGameOffsetMs(offset + 10) }, shape = MaterialTheme.shapes.small, modifier = Modifier.heightIn(min = 44.dp)) { Text("+10") }
         }
-        if (offset != 0) {
-            TextButton(onClick = { container.prefs.setGameOffsetMs(0) }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Reset") }
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = onCalibrate, shape = MaterialTheme.shapes.small, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Calibrate by ear") }
+            if (offset != 0) TextButton(onClick = { container.prefs.setGameOffsetMs(0) }) { Text("Reset") }
         }
+        Spacer(Modifier.height(12.dp))
+        SwitchRow("Steady 60 fps", "Smoother on most phones: draws every other frame on 90/120 Hz screens.", steady, container.prefs::setGameSteady60)
+        SwitchRow("Show frame rate", "A small fps counter in the corner of track games.", fps, container.prefs::setGameShowFps)
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChange)
     }
 }
 

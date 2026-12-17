@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -189,15 +188,7 @@ class BeatDropRun(private val setup: TrackGameSetup) : TrackGameRun() {
         val feverIn = if (fever) ((t - feverSince) / 400f).coerceIn(0f, 1f) else 0f
 
         // Glow from the hit line, beating; stronger in fever.
-        drawRect(
-            Brush.verticalGradient(
-                listOf(Color.Transparent, accent.copy(alpha = 0.05f + 0.07f * pulse + 0.12f * feverIn)),
-                startY = h * 0.35f,
-                endY = hitY,
-            ),
-            Offset.Zero,
-            Size(w, hitY),
-        )
+        drawRect(glow.get(accent, h * 0.35f, hitY), Offset.Zero, Size(w, hitY), alpha = 0.05f + 0.07f * pulse + 0.12f * feverIn)
         if (fever) {
             val edge = (3.dp.toPx() + 5.dp.toPx() * pulse) * feverIn
             drawRect(accent, Offset.Zero, Size(edge, h), alpha = 0.8f)
@@ -222,7 +213,7 @@ class BeatDropRun(private val setup: TrackGameSetup) : TrackGameRun() {
             if (i > 0) drawLine(c.outlineVariant, Offset(i * laneW, 0f), Offset(i * laneW, h), 1.dp.toPx())
             val age = t - pressedAt[i]
             val a = (if (held[i] > 0) 0.12f else 0f) + (if (age in 0..180) 0.22f * (1f - age / 180f) else 0f)
-            if (a > 0f) drawRect(Brush.verticalGradient(listOf(Color.Transparent, accent.copy(alpha = a)), startY = hitY * 0.3f, endY = hitY), Offset(i * laneW, 0f), Size(laneW, hitY))
+            if (a > 0f) drawRect(laneGlow.get(accent, hitY * 0.3f, hitY), Offset(i * laneW, 0f), Size(laneW, hitY), alpha = a)
         }
 
         // Hit line and receptors.
@@ -318,6 +309,8 @@ class BeatDropRun(private val setup: TrackGameSetup) : TrackGameRun() {
     }
 
     private val chevron = Path()
+    private val glow = GlowBrush()
+    private val laneGlow = GlowBrush()
 
     private fun DrawScope.drawFlick(x: Float, y: Float, nw: Float, nh: Float, accent: Color) {
         drawRoundRect(accent, Offset(x, y - nh / 2), Size(nw, nh), CornerRadius(4.dp.toPx()), alpha = 0.25f, style = Stroke(2.dp.toPx()))

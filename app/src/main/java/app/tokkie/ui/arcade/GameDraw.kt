@@ -1,7 +1,9 @@
 package app.tokkie.ui.arcade
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -35,6 +37,27 @@ class CanvasLabels(private val measurer: TextMeasurer) {
             topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f),
             alpha = alpha.coerceIn(0f, 1f),
         )
+    }
+}
+
+/**
+ * A vertical gradient (transparent to [color]) rebuilt only when its colour or span changes, so a
+ * frame doesn't allocate a new shader for every glow. Vary its strength with drawRect's alpha.
+ */
+class GlowBrush {
+    private var color = Color.Unspecified
+    private var start = Float.NaN
+    private var end = Float.NaN
+    private var brush: Brush = SolidColor(Color.Transparent)
+
+    fun get(color: Color, startY: Float, endY: Float): Brush {
+        if (color != this.color || startY != start || endY != end) {
+            this.color = color
+            start = startY
+            end = endY
+            brush = Brush.verticalGradient(listOf(Color.Transparent, color), startY = startY, endY = endY)
+        }
+        return brush
     }
 }
 

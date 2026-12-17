@@ -155,4 +155,19 @@ class LibraryRepositoryTest {
         assertEquals(1, saved.index)
         assertEquals(42_000, saved.positionMs)
     }
+
+    @Test
+    fun addManyToPlaylistSkipsDuplicatesAndKeepsOrder() = runTest {
+        val a = addTrack("a")
+        val b = addTrack("b")
+        val c = addTrack("c")
+        val p = repo.createPlaylist("Mix")
+        repo.addToPlaylist(p, b)
+        assertEquals(2, repo.addManyToPlaylist(p, listOf(a, b, c, a)))
+        assertEquals(listOf(b, a, c), repo.getPlaylistTracks(p).map { it.id })
+        // Favourites: adding hearts the tracks.
+        assertEquals(2, repo.addManyToPlaylist(Playlist.FAVOURITES_ID, listOf(a, c)))
+        assertTrue(repo.getTrack(a)!!.isFavorite)
+        assertEquals(0, repo.addManyToPlaylist(Playlist.FAVOURITES_ID, listOf(a)))
+    }
 }

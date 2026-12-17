@@ -42,9 +42,16 @@ no accounts.
   is included. Queue and position survive process death and are restored on relaunch.
   Settings → *Playback* has crossfade (up to 12 s), playback speed, skip silence, and the phone's
   equalizer presets with bass boost.
+- **Gestures.**
+  - Swipe a song right to play it next, or left to queue it (in a playlist, left removes it).
+  - Long-press to select several songs, then add them to a playlist, queue them, favourite or
+    delete them in one go.
+  - On the mini player, swipe sideways to skip and up to open Now Playing.
+  - On Now Playing, drag down to close it and swipe the cover to change songs.
 - **Library and playlists.** Search, and sort by recent, title or artist. You can have any
   number of playlists, each with a gallery cover (photo picker) or an automatic 2×2 grid
-  built from its first four tracks. Reorder by drag, and add one track to several playlists.
+  built from its first four tracks. Reorder by drag, add one track to several playlists, or use a playlist's *Add songs* to pick many
+  songs from the library at once.
   A built-in **Favourites** playlist always sits at the top and can't be deleted.
 - **Covers.** Each track uses its source thumbnail, cropped square, as its cover. You can
   replace it with your own picture.
@@ -190,6 +197,9 @@ That way nobody installs an APK that can't be updated later.
 - the app updater's pure logic: tag/semver parsing and ordering, the daily check rule, ABI
   APK selection, `SHA256SUMS.txt` parsing, and GitHub release JSON parsing (drafts,
   pre-releases and non-HTTPS assets are ignored)
+- multi-select, swipe thresholds, "added to playlist" messages, adding many songs to a playlist
+  (Robolectric), frame pacing (60 fps cap, fps/worst-frame stats) and audio-sync calibration
+  (tap errors, median and spread, the click-track WAV)
 - local import (audio detection, tag/file-name titles, duplicate keys), crossfade curves and
   timing, Beat Drop hold/swipe notes and charts, the Wave Rider slam, and Beat Snake's relative
   turns
@@ -200,6 +210,9 @@ That way nobody installs an APK that can't be updated later.
 - Robolectric + Room: Favourites is built in and undeletable, the heart syncs with Favourites,
   one track can be in several playlists, drag reorder, remove, auto cover order, delete
   cascade and file removal, and queue resume that skips deleted tracks
+
+`ScreenshotTest` renders the main screens (light and dark) to PNGs with Robolectric's native
+graphics. It runs only when `TOKKIE_SCREENSHOTS=/output/folder` is set.
 
 `YtDlpCommandIntegrationTest` runs the app's exact argument list with a real desktop yt-dlp
 and ffmpeg, for both M4A and MP3. Set `TOKKIE_YTDLP=/path/to/yt-dlp` and

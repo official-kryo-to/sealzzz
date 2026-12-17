@@ -166,3 +166,52 @@ fun AddToPlaylistsDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
+
+/** Pick one playlist for a selection of songs; tapping a playlist adds them straight away. */
+@Composable
+fun ChoosePlaylistDialog(
+    count: Int,
+    playlists: List<PlaylistSummary>,
+    onDismiss: () -> Unit,
+    onCreatePlaylist: () -> Unit,
+    onPick: (PlaylistSummary) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (count == 1) "Add 1 song to…" else "Add $count songs to…") },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 440.dp)) {
+                item {
+                    Row(
+                        Modifier.fillMaxWidth().clickable(onClick = onCreatePlaylist).padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Outlined.Add, null, Modifier.padding(horizontal = 8.dp).size(24.dp))
+                        Text("New playlist", style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                items(playlists, key = { it.playlist.id }) { p ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onPick(p) }.padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PlaylistCover(
+                            p.playlist.customCoverPath,
+                            p.autoCovers,
+                            Modifier.size(44.dp),
+                            shape = MaterialTheme.shapes.extraSmall,
+                            isFavourites = p.playlist.isBuiltIn,
+                            iconSize = 18.dp,
+                        )
+                        Column(Modifier.padding(start = 12.dp)) {
+                            Text(p.playlist.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(trackCountLabel(p.trackCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}

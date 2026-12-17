@@ -38,8 +38,8 @@ android {
         applicationId = "app.tokkie"
         minSdk = 26
         targetSdk = 37
-        versionCode = 7
-        versionName = "1.5.0"
+        versionCode = 8
+        versionName = "1.6.0"
         // GitHub repository whose Releases the in-app updater checks (owner/name).
         buildConfigField("String", "UPDATE_REPO", "\"official-kryo-to/sealzzz\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -148,6 +148,7 @@ dependencies {
     implementation(libs.compose.material.icons)
     implementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
+    debugImplementation(libs.compose.ui.test.manifest)
 
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)
@@ -172,4 +173,5 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.room.testing)
     testImplementation(libs.work.testing)
+    testImplementation(libs.compose.ui.test.junit4)
 }

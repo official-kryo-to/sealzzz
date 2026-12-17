@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import app.tokkie.ui.theme.TokkieDarkColors
 import kotlin.math.max
 import kotlin.math.min
 
@@ -11,22 +13,30 @@ import kotlin.math.min
  * Games are always drawn on black, whatever the app theme: white ink plus one accent taken from
  * the track's cover, so every song's level has its own colour.
  */
-fun gameColors(base: ColorScheme, accent: Color): ColorScheme =
-    base.copy(
+fun gameColors(@Suppress("UNUSED_PARAMETER") base: ColorScheme, accent: Color): ColorScheme =
+    // Built from the full dark palette, not the app's current one: copying only some colours left
+    // light-theme containers (cards, chips, dialogs) under white text when the phone was in light mode.
+    TokkieDarkColors.copy(
         background = Color(0xFF050505),
         surface = Color(0xFF0B0B0B),
         onBackground = Color.White,
         onSurface = Color.White,
-        onSurfaceVariant = Color(0xFF9A9A9A),
+        onSurfaceVariant = Color(0xFFA6A6A6),
         outline = Color(0xFF4A4A4A),
         outlineVariant = Color(0xFF262626),
         primary = accent,
         onPrimary = Color.Black,
+        primaryContainer = accent.copy(alpha = 0.22f).compositeOver(Color(0xFF0B0B0B)),
+        onPrimaryContainer = Color.White,
+        secondary = Color.White,
+        onSecondary = Color.Black,
         inverseSurface = Color.White,
         inverseOnSurface = Color.Black,
-        surfaceContainer = Color(0xFF111111),
-        surfaceContainerHigh = Color(0xFF161616),
+        surfaceContainerLowest = Color(0xFF050505),
         surfaceContainerLow = Color(0xFF0B0B0B),
+        surfaceContainer = Color(0xFF111111),
+        surfaceContainerHigh = Color(0xFF181818),
+        surfaceContainerHighest = Color(0xFF222222),
         error = Color(0xFFFF6B6B),
     )
 

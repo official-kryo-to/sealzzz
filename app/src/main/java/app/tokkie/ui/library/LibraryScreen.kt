@@ -1,6 +1,15 @@
 package app.tokkie.ui.library
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.outlined.Checklist
+import app.tokkie.ui.components.BulkAction
+import app.tokkie.ui.components.SelectionActionBar
+import app.tokkie.ui.components.SelectionLogic
+import app.tokkie.ui.components.SelectionTopBar
+import app.tokkie.ui.components.SwipeActionsBox
+import app.tokkie.ui.components.playNextSwipe
+import app.tokkie.ui.components.queueSwipe
 import androidx.compose.material3.OutlinedButton
 import app.tokkie.ui.theme.tokkieTopBarColors
 import androidx.compose.foundation.layout.Box
@@ -102,15 +111,32 @@ fun LibraryScreen(
     val scope = rememberCoroutineScope()
     val shown = remember(tracks, query, sort) { filterAndSort(tracks.orEmpty(), query, sort) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    var selecting by rememberSaveable { mutableStateOf(false) }
+    var selection by rememberSaveable { mutableStateOf(emptySet<Long>()) }
+    fun stopSelecting() {
+        selecting = false
+        selection = emptySet()
+    }
+    BackHandler(enabled = selecting) { stopSelecting() }
 
     TrackActionsHost(container, onMessage = onMessage) { actions ->
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             topBar = {
-                LargeTopAppBar(
+                if (selecting) {
+                    SelectionTopBar(
+                        count = selection.size,
+                        allSelected = shown.isNotEmpty() && selection.containsAll(shown.map { it.id }),
+                        onClose = ::stopSelecting,
+                        onToggleAll = { selection = SelectionLogic.toggleAll(selection, shown.map { it.id }) },
+                    )
+                } else LargeTopAppBar(
                     colors = tokkieTopBarColors(),
                     title = { Text("Library") },
                     actions = {
+                        if (!tracks.isNullOrEmpty()) {
+                            IconButton(onClick = { selecting = true }) { Icon(Icons.Outlined.Checklist, "Select songs") }
+                        }
                         IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, "Settings") }
                     },
                     scrollBehavior = scrollBehavior,
@@ -190,17 +216,44 @@ fun LibraryScreen(
                             }
                         }
                         items(shown, key = { it.id }) { track ->
-                            TrackRow(
-                                track = track,
-                                isCurrent = player.currentTrackId == track.id,
-                                actions = libraryActions,
-                                onClick = { container.player.play(shown, shown.indexOf(track)) },
-                                onFavorite = { scope.launch { container.library.toggleFavorite(track.id) } },
-                                onAction = { actions.handle(track, it) },
+                            SwipeActionsBox(
+                                start = playNextSwipe { actions.handle(track, TrackAction.PlayNext) },
+                                end = queueSwipe { actions.handle(track, TrackAction.AddToQueue) },
+                                enabled = !selecting,
                                 modifier = Modifier.animateItem(),
-                            )
+                            ) {
+                                TrackRow(
+                                    track = track,
+                                    isCurrent = player.currentTrackId == track.id,
+                                    actions = libraryActions,
+                                    onClick = {
+                                        if (selecting) selection = SelectionLogic.toggle(selection, track.id)
+                                        else container.player.play(shown, shown.indexOf(track))
+                                    },
+                                    onFavorite = { scope.launch { container.library.toggleFavorite(track.id) } },
+                                    onAction = { actions.handle(track, it) },
+                                    selected = if (selecting) track.id in selection else null,
+                                    onLongClick = {
+                                        selecting = true
+                                        selection = SelectionLogic.toggle(selection, track.id)
+                                    },
+                                )
+                            }
                         }
+                        if (selecting) item(key = "selpad") { Spacer(Modifier.height(88.dp)) }
                     }
+            }
+        }
+        if (selecting) {
+            Box(Modifier.fillMaxSize().padding(bottom = contentPadding.calculateBottomPadding()), contentAlignment = Alignment.BottomCenter) {
+                SelectionActionBar(
+                    count = selection.size,
+                    actions = listOf(BulkAction.AddToPlaylist, BulkAction.PlayNext, BulkAction.AddToQueue, BulkAction.Favourite, BulkAction.Delete),
+                    onAction = { a ->
+                        val chosen = shown.filter { it.id in selection }.ifEmpty { tracks.orEmpty().filter { it.id in selection } }
+                        actions.handleMany(chosen, a, onDone = ::stopSelecting)
+                    },
+                )
             }
         }
     }

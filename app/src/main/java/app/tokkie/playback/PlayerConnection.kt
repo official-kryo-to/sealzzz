@@ -176,6 +176,18 @@ class PlayerConnection(
         c.addMediaItem(track.toMediaItem())
     }
 
+    fun playNext(tracks: List<Track>) = withController { c ->
+        if (tracks.isEmpty()) return@withController
+        if (c.mediaItemCount == 0) return@withController play(tracks)
+        c.addMediaItems((c.currentMediaItemIndex + 1).coerceAtMost(c.mediaItemCount), tracks.map { it.toMediaItem() })
+    }
+
+    fun addToQueue(tracks: List<Track>) = withController { c ->
+        if (tracks.isEmpty()) return@withController
+        if (c.mediaItemCount == 0) return@withController play(tracks)
+        c.addMediaItems(tracks.map { it.toMediaItem() })
+    }
+
     fun togglePlayPause() = withController { c ->
         if (c.isPlaying) c.pause()
         else {

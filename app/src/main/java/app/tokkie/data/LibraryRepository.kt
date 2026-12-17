@@ -122,6 +122,25 @@ class LibraryRepository(private val db: TokkieDatabase, private val covers: Cove
         else playlists.append(playlistId, trackId)
     }
 
+    /** Adds several tracks at the end of a playlist, skipping ones already in it; returns how many were added. */
+    suspend fun addManyToPlaylist(playlistId: Long, trackIds: List<Long>): Int =
+        db.withTransaction {
+            var added = 0
+            if (playlistId == Playlist.FAVOURITES_ID) {
+                for (id in trackIds) {
+                    val t = tracks.get(id) ?: continue
+                    if (!t.isFavorite) {
+                        setFavorite(id, true)
+                        added++
+                    }
+                }
+            } else {
+                val already = playlists.getTracks(playlistId).map { it.id }.toHashSet()
+                for (id in trackIds.distinct()) if (id !in already && playlists.append(playlistId, id)) added++
+            }
+            added
+        }
+
     suspend fun removeFromPlaylist(playlistId: Long, trackId: Long) {
         if (playlistId == Playlist.FAVOURITES_ID) setFavorite(trackId, false)
         else playlists.deleteEntry(playlistId, trackId)

@@ -1,6 +1,12 @@
 package app.tokkie.ui.components
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,6 +50,10 @@ enum class TrackAction(val label: String) {
     Delete("Delete"),
 }
 
+/** The one splash of colour in lists: a filled heart. */
+val FavouriteRed = Color(0xFFFF375F)
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TrackRow(
     track: Track,
@@ -55,12 +65,38 @@ fun TrackRow(
     modifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    /** Null outside selection mode; otherwise whether this row is ticked. */
+    selected: Boolean? = null,
+    /** Long-press: starts selecting. */
+    onLongClick: (() -> Unit)? = null,
 ) {
     var menu by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
     Row(
-        modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        modifier
+            .fillMaxWidth()
+            .background(if (selected == true) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick =
+                    onLongClick?.let { f ->
+                        {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            f()
+                        }
+                    },
+            )
+            .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (selected != null) {
+            Icon(
+                if (selected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                if (selected) "Selected" else "Not selected",
+                tint = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
+                modifier = Modifier.padding(end = 14.dp).size(24.dp),
+            )
+        }
         leading?.invoke()
         Box {
             CoverImage(track.coverPath, Modifier.size(56.dp), shape = MaterialTheme.shapes.small)
@@ -91,11 +127,15 @@ fun TrackRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        if (selected != null) {
+            Spacer(Modifier.width(12.dp))
+            return@Row
+        }
         IconButton(onClick = onFavorite, modifier = Modifier.size(48.dp)) {
             Icon(
                 if (track.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                 contentDescription = if (track.isFavorite) "Remove from Favourites" else "Add to Favourites",
-                tint = if (track.isFavorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (track.isFavorite) FavouriteRed else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Box {

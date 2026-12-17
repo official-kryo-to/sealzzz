@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -59,24 +60,31 @@ fun GlassSurface(
     }
 }
 
-/** Full-screen backdrop for Now Playing: plain background with a faint grayscale haze of the cover. */
+/**
+ * Full-screen backdrop for Now Playing, always dark: the cover blurred into a wash of its own
+ * colours (Android 12+), or a gradient of its accent colour, darkened so white text stays readable.
+ */
 @Composable
-fun BlurredBackdrop(artwork: String?, modifier: Modifier = Modifier) {
-    val base = MaterialTheme.colorScheme.background
-    Box(modifier.fillMaxSize().background(base)) {
+fun BlurredBackdrop(artwork: String?, accent: Color?, modifier: Modifier = Modifier) {
+    val base = Color.Black
+    val tint = accent ?: Color(0xFF2A2A2A)
+    Box(
+        modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(tint.copy(alpha = 0.55f).compositeOver(base), tint.copy(alpha = 0.18f).compositeOver(base), base))
+        )
+    ) {
         if (artwork != null && Build.VERSION.SDK_INT >= 31) {
             AsyncImage(
                 model = File(artwork),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                colorFilter = Grayscale,
-                modifier = Modifier.fillMaxSize().blur(90.dp),
-                alpha = 0.22f,
+                modifier = Modifier.fillMaxSize().blur(100.dp),
+                alpha = 0.55f,
             )
         }
         Box(
             Modifier.fillMaxSize()
-                .background(Brush.verticalGradient(listOf(base.copy(alpha = 0.2f), base.copy(alpha = 0.85f), base)))
+                .background(Brush.verticalGradient(listOf(base.copy(alpha = 0.25f), base.copy(alpha = 0.55f), base.copy(alpha = 0.88f))))
         )
     }
 }

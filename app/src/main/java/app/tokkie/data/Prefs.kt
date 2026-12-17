@@ -154,6 +154,24 @@ class Prefs(context: Context) {
         _gameOffset.value = v
     }
 
+    private val _gameSteady60 = state { sp.getBoolean(KEY_GAME_STEADY60, true) }
+    /** Games run at a steady 60 fps even on 90/120 Hz screens: half the work, fewer dropped frames. */
+    val gameSteady60: StateFlow<Boolean> = _gameSteady60.asStateFlow()
+
+    fun setGameSteady60(on: Boolean) {
+        sp.edit { putBoolean(KEY_GAME_STEADY60, on) }
+        _gameSteady60.value = on
+    }
+
+    private val _gameShowFps = state { sp.getBoolean(KEY_GAME_FPS, false) }
+    /** Draws the frame rate and the slowest recent frame in a corner of the track games. */
+    val gameShowFps: StateFlow<Boolean> = _gameShowFps.asStateFlow()
+
+    fun setGameShowFps(on: Boolean) {
+        sp.edit { putBoolean(KEY_GAME_FPS, on) }
+        _gameShowFps.value = on
+    }
+
     var ytDlpLastCheck: Long
         get() = sp.getLong(KEY_YTDLP_LAST_CHECK, 0L)
         set(value) = sp.edit { putLong(KEY_YTDLP_LAST_CHECK, value) }
@@ -219,6 +237,8 @@ class Prefs(context: Context) {
         const val KEY_SHUFFLE = "queue_shuffle"
         const val KEY_REPEAT = "queue_repeat"
         const val KEY_GAME_OFFSET = "game_offset_ms"
+        const val KEY_GAME_STEADY60 = "game_steady60"
+        const val KEY_GAME_FPS = "game_show_fps"
         const val KEY_CROSSFADE = "crossfade_ms"
         const val KEY_SPEED = "playback_speed"
         const val KEY_SKIP_SILENCE = "skip_silence"

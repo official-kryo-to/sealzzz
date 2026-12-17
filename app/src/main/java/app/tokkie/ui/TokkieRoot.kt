@@ -63,6 +63,7 @@ import app.tokkie.games.Difficulty
 import app.tokkie.ui.arcade.ArcadeScreen
 import app.tokkie.stats.Game
 import app.tokkie.ui.arcade.CoverMatchScreen
+import app.tokkie.ui.arcade.CalibrateScreen
 import app.tokkie.ui.arcade.GuessScreen
 import app.tokkie.ui.arcade.TitleScrambleScreen
 import app.tokkie.ui.arcade.TrackGameScreen
@@ -327,8 +328,10 @@ private fun TokkieNavHost(
                 onPlayLibrary = { game -> nav.navigate("play/lib/${game.id}") },
                 onPasteLink = { onPasteLink(null) },
                 onOpenSettings = { nav.navigate("settings") },
+                onCalibrate = { nav.navigate("play/calibrate") },
             )
         }
+        composable("play/calibrate") { CalibrateScreen(container, onExit = { nav.popBackStack() }) }
         composable("wrapped") { WrappedScreen(container, onClose = { nav.popBackStack() }) }
         composable(
             "play/track/{game}/{id}/{difficulty}",

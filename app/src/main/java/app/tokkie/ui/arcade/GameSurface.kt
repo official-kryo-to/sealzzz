@@ -11,7 +11,9 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import app.tokkie.games.FramePacer
 import app.tokkie.games.GameAudio
+import androidx.compose.ui.unit.dp
 import app.tokkie.games.SongClock
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -21,10 +23,13 @@ import java.util.concurrent.TimeUnit
  * can read it without touching ExoPlayer (which must only be used from its own thread).
  */
 class AudioSampler(private val audio: GameAudio) : Choreographer.FrameCallback {
-    @Volatile var positionMs = 0L; private set
-    @Volatile var sampledAtNanos = 0L; private set
-    @Volatile var playing = false; private set
-    @Volatile var ended = false; private set
+    /** One immutable sample, so the render thread never reads a position from one frame and a time from another. */
+    private class Sample(val positionMs: Long, val atNanos: Long, val playing: Boolean, val ended: Boolean)
+
+    @Volatile private var last = Sample(0, 0, false, false)
+    val positionMs get() = last.positionMs
+    val playing get() = last.playing
+    val ended get() = last.ended
     private var running = false
 
     fun start() {
@@ -45,14 +50,14 @@ class AudioSampler(private val audio: GameAudio) : Choreographer.FrameCallback {
     }
 
     fun sample() {
-        positionMs = audio.positionMs
-        playing = audio.player.isPlaying
-        ended = audio.isEnded
-        sampledAtNanos = System.nanoTime()
+        last = Sample(audio.positionMs, System.nanoTime(), audio.player.isPlaying, audio.isEnded)
     }
 
     /** The position now, extrapolated from the last sample while playing. */
-    fun estimate(): Long = if (playing) positionMs + (System.nanoTime() - sampledAtNanos) / 1_000_000 else positionMs
+    fun estimate(): Long {
+        val s = last
+        return if (s.playing) s.positionMs + (System.nanoTime() - s.atNanos) / 1_000_000 else s.positionMs
+    }
 }
 
 /**
@@ -77,14 +82,30 @@ class GameRenderLoop(
     private var looping = false
     private val drawScope = CanvasDrawScope()
 
+    private val pacer = FramePacer()
+
+    /** Cap drawing at 60 fps (on faster screens) when true. */
+    @Volatile var steady60 = true
+
+    /** Draw the frame-rate readout. */
+    @Volatile var showFps = false
+
     /** True while the game clock should advance and the run should step. */
     @Volatile var active = false
+        set(value) {
+            if (value && !field) handler.post { pacer.resetStats() }
+            field = value
+        }
     @Volatile private var ended = false
     @Volatile var lastT = 0L
 
     override fun surfaceCreated(h: SurfaceHolder) {}
 
     override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, hgt: Int) {
+        if (steady60 && android.os.Build.VERSION.SDK_INT >= 30) {
+            // Lets the display drop to 60 Hz while a game runs, instead of skipping half its vsyncs.
+            runCatching { h.surface.setFrameRate(60f, android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE) }
+        }
         handler.post {
             holder = h
             width = w
@@ -111,6 +132,9 @@ class GameRenderLoop(
     override fun doFrame(frameTimeNanos: Long) {
         if (!looping) return
         Choreographer.getInstance().postFrameCallback(this)
+        pacer.capFps = if (steady60) 60 else 0
+        if (!pacer.shouldDraw(frameTimeNanos)) return
+        pacer.drew(frameTimeNanos)
         val t: Long
         if (active && !ended) {
             t = clock.onFrame(frameTimeNanos)
@@ -137,7 +161,12 @@ class GameRenderLoop(
         try {
             drawScope.draw(density, LayoutDirection.Ltr, Canvas(canvas), Size(width.toFloat(), height.toFloat())) {
                 drawRect(colors.background)
-                synchronized(run.lock) { with(run) { draw(t, colors) } }
+                synchronized(run.lock) {
+                    with(run) { draw(t, colors) }
+                    if (showFps) with(run.labels) {
+                        label("${pacer.fps} FPS · ${pacer.worstMs} MS", androidx.compose.ui.geometry.Offset(size.width - 70.dp.toPx(), size.height - 14.dp.toPx()), colors.onSurfaceVariant, 10, bold = false)
+                    }
+                }
             }
         } finally {
             runCatching { h.unlockCanvasAndPost(canvas) }

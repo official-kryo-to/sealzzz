@@ -18,9 +18,22 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Handles a [TrackAction] for a track, including the dialogs and the photo picker it needs. */
-fun interface TrackActionHandler {
+/** "Added 3 songs to Late night", or why nothing was added. */
+fun addedMessage(added: Int, asked: Int, playlist: String): String =
+    when {
+        added == 0 && asked == 1 -> "Already in $playlist"
+        added == 0 -> "All already in $playlist"
+        added == 1 -> "Added 1 song to $playlist"
+        added < asked -> "Added $added songs to $playlist (${asked - added} already there)"
+        else -> "Added $added songs to $playlist"
+    }
+
+/** Handles a [TrackAction] for a track, or a [BulkAction] for a selection, with the dialogs they need. */
+interface TrackActionHandler {
     fun handle(track: Track, action: TrackAction)
+
+    /** [onDone] runs once the action went through (not if a dialog was cancelled): clear the selection there. */
+    fun handleMany(tracks: List<Track>, action: BulkAction, onDone: () -> Unit)
 }
 
 @Composable
@@ -61,8 +74,54 @@ fun TrackActionsHost(
             }
         }
 
-    val handler = TrackActionHandler { track, action ->
-        when (action) {
+    var bulkPlaylistFor by remember { mutableStateOf<List<Long>?>(null) }
+    var bulkCreateFor by remember { mutableStateOf<List<Long>?>(null) }
+    var bulkDeleteFor by remember { mutableStateOf<List<Long>?>(null) }
+    var bulkDone by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    val handler = object : TrackActionHandler {
+        override fun handleMany(tracks: List<Track>, action: BulkAction, onDone: () -> Unit) {
+            if (tracks.isEmpty()) return
+            val ids = tracks.map { it.id }
+            when (action) {
+                BulkAction.AddToPlaylist -> {
+                    bulkDone = onDone
+                    bulkPlaylistFor = ids
+                }
+                BulkAction.PlayNext -> {
+                    container.player.playNext(tracks)
+                    onMessage(if (tracks.size == 1) "Playing next" else "${tracks.size} songs playing next")
+                    onDone()
+                }
+                BulkAction.AddToQueue -> {
+                    container.player.addToQueue(tracks)
+                    onMessage(if (tracks.size == 1) "Added to queue" else "${tracks.size} songs added to queue")
+                    onDone()
+                }
+                BulkAction.Favourite ->
+                    scope.launch {
+                        val makeFav = !tracks.all { it.isFavorite }
+                        tracks.forEach { library.setFavorite(it.id, makeFav) }
+                        onMessage(if (makeFav) "Added to Favourites" else "Removed from Favourites")
+                        onDone()
+                    }
+                BulkAction.RemoveFromPlaylist ->
+                    playlistId?.let { pid ->
+                        scope.launch {
+                            ids.forEach { library.removeFromPlaylist(pid, it) }
+                            onMessage(if (ids.size == 1) "Removed from playlist" else "${ids.size} songs removed")
+                            onDone()
+                        }
+                    }
+                BulkAction.Delete -> {
+                    bulkDone = onDone
+                    bulkDeleteFor = ids
+                }
+            }
+        }
+
+        override fun handle(track: Track, action: TrackAction) {
+            when (action) {
             TrackAction.PlayNext -> {
                 container.player.playNext(track)
                 onMessage("Playing next")
@@ -89,10 +148,74 @@ fun TrackActionsHost(
                     library.getTrack(track.id)?.let(container.player::refreshTrack)
                 }
             TrackAction.Delete -> deleteFor = track.id
+            }
         }
     }
 
     content(handler)
+
+    bulkPlaylistFor?.let { ids ->
+        if (bulkCreateFor == null) {
+            ChoosePlaylistDialog(
+                count = ids.size,
+                playlists = playlists.filter { it.playlist.id != playlistId },
+                onDismiss = { bulkPlaylistFor = null },
+                onCreatePlaylist = {
+                    bulkCreateFor = ids
+                    bulkPlaylistFor = null
+                },
+                onPick = { summary ->
+                    bulkPlaylistFor = null
+                    scope.launch {
+                        val added = library.addManyToPlaylist(summary.playlist.id, ids)
+                        onMessage(addedMessage(added, ids.size, summary.playlist.name))
+                        bulkDone?.invoke()
+                        bulkDone = null
+                    }
+                },
+            )
+        }
+    }
+    bulkCreateFor?.let { ids ->
+        TextInputDialog(
+            title = "New playlist",
+            initial = "",
+            label = "Name",
+            confirmLabel = "Create",
+            onDismiss = { bulkCreateFor = null },
+            onConfirm = { name ->
+                bulkCreateFor = null
+                scope.launch {
+                    val newId = library.createPlaylist(name)
+                    val added = library.addManyToPlaylist(newId, ids)
+                    onMessage(addedMessage(added, ids.size, name))
+                    bulkDone?.invoke()
+                    bulkDone = null
+                }
+            },
+        )
+    }
+    bulkDeleteFor?.let { ids ->
+        ConfirmDialog(
+            title = if (ids.size == 1) "Delete 1 song?" else "Delete ${ids.size} songs?",
+            message = "They'll be removed from your device and from every playlist. This can't be undone.",
+            confirmLabel = "Delete",
+            onDismiss = { bulkDeleteFor = null },
+            onConfirm = {
+                bulkDeleteFor = null
+                ids.forEach(container.player::removeTrack)
+                scope.launch {
+                    ids.forEach {
+                        library.deleteTrack(it)
+                        container.beatMaps.forget(it)
+                    }
+                    onMessage(if (ids.size == 1) "Song deleted" else "${ids.size} songs deleted")
+                    bulkDone?.invoke()
+                    bulkDone = null
+                }
+            },
+        )
+    }
 
     val addId = addToPlaylistsFor
     val selected = selectedPlaylists

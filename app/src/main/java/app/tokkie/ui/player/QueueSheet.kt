@@ -39,9 +39,11 @@ import app.tokkie.AppContainer
 import app.tokkie.playback.QueueEntry
 import app.tokkie.ui.components.CoverImage
 import sh.calvin.reorderable.ReorderableItem
+import app.tokkie.ui.components.SwipeActionsBox
+import app.tokkie.ui.components.removeSwipe
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
-/** The play queue: tap to jump, drag the handle to reorder, × to remove. */
+/** The play queue: tap to jump, drag the handle to reorder, swipe left or × to remove. */
 @Composable
 fun QueueSheet(container: AppContainer, onDismiss: () -> Unit) {
     val state by container.player.state.collectAsStateWithLifecycle()
@@ -69,6 +71,7 @@ fun QueueSheet(container: AppContainer, onDismiss: () -> Unit) {
                 itemsIndexed(items, key = { _, e -> e.uid }) { index, entry ->
                     ReorderableItem(reorder, key = entry.uid) { isDragging ->
                         val current = index == state.currentIndex && !dragging
+                        SwipeActionsBox(start = null, end = removeSwipe { container.player.removeQueueItem(index) }, enabled = !isDragging && !current) {
                         Surface(
                             color = if (isDragging) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLow,
                             shadowElevation = if (isDragging) 8.dp else 0.dp,
@@ -110,6 +113,7 @@ fun QueueSheet(container: AppContainer, onDismiss: () -> Unit) {
                                     Icon(Icons.Outlined.DragHandle, "Drag to reorder")
                                 }
                             }
+                        }
                         }
                     }
                 }

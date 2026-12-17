@@ -12,6 +12,8 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -45,6 +47,9 @@ val GeistMono =
 /** Small monospace meta text: durations, counts, versions, section labels. */
 val MonoSmall = TextStyle(fontFamily = GeistMono, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.sp)
 val MonoMedium = TextStyle(fontFamily = GeistMono, fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.sp)
+
+/** The dark palette, also used on its own by full-screen views that are always dark (Now Playing). */
+val TokkieDarkColors: ColorScheme get() = Dark
 
 private val Dark =
     darkColorScheme(
@@ -177,5 +182,21 @@ fun TokkieTheme(prefs: Prefs, content: @Composable () -> Unit) {
             dark -> Dark
             else -> Light
         }
-    MaterialTheme(colorScheme = colors, typography = TokkieTypography, shapes = TokkieShapes, content = content)
+    MaterialTheme(colorScheme = colors, typography = TokkieTypography, shapes = TokkieShapes) { InkFor(colors, content) }
+}
+
+/**
+ * Sets the default text and icon colour to match [colors]. Without it, anything drawn outside a
+ * Scaffold or Surface (overlays such as Now Playing, game screens) falls back to black, which is
+ * black on black in dark mode.
+ */
+@Composable
+fun InkFor(colors: ColorScheme, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = content)
+}
+
+/** A nested theme (Now Playing, games) with its default ink set too. */
+@Composable
+fun ScopedTheme(colors: ColorScheme, content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = colors, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) { InkFor(colors, content) }
 }

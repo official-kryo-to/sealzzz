@@ -1,5 +1,32 @@
 package app.tokkie.ui.player
 
+import android.app.Activity
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import app.tokkie.ui.arcade.CoverAccent
+import app.tokkie.ui.theme.TokkieDarkColors
+import app.tokkie.ui.theme.ScopedTheme
+import app.tokkie.ui.components.FavouriteRed
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,13 +100,57 @@ fun NowPlayingScreen(container: AppContainer, onCollapse: () -> Unit) {
     var showSleep by rememberSaveable { mutableStateOf(false) }
     var scrub by remember { mutableStateOf<Float?>(null) }
 
-    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectVerticalDragGestures { _, d -> if (d > 24) onCollapse() } }) {
-        BlurredBackdrop(state.artwork)
+    // Drag the whole screen down to close it, like a card.
+    val density = LocalDensity.current
+    val dismissPx = with(density) { 140.dp.toPx() }
+    val drop = remember { Animatable(0f) }
+    val vertical = rememberDraggableState { d -> scope.launch { drop.snapTo((drop.value + d).coerceAtLeast(0f)) } }
+    var screenH by remember { mutableFloatStateOf(1f) }
+    val accent by produceState<Color?>(null, state.artwork) { value = withContext(Dispatchers.IO) { CoverAccent.of(state.artwork) } }
+    val view = LocalView.current
+    DisposableEffect(Unit) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val before = controller?.isAppearanceLightStatusBars
+        val navBefore = controller?.isAppearanceLightNavigationBars
+        controller?.isAppearanceLightStatusBars = false
+        controller?.isAppearanceLightNavigationBars = false
+        onDispose {
+            if (before != null) controller.isAppearanceLightStatusBars = before
+            if (navBefore != null) controller.isAppearanceLightNavigationBars = navBefore
+        }
+    }
+
+    ScopedTheme(TokkieDarkColors.copy(primary = Color.White, onPrimary = Color.Black, onSurfaceVariant = Color(0xFFC4C4C4))) {
+    Box(
+        Modifier.fillMaxSize()
+            .onSizeChanged { screenH = it.height.toFloat() }
+            .graphicsLayer {
+                translationY = drop.value
+                val p = (drop.value / screenH).coerceIn(0f, 1f)
+                scaleX = 1f - p * 0.08f
+                scaleY = 1f - p * 0.08f
+                shape = RoundedCornerShape((28 * p).dp)
+                clip = p > 0f
+            }
+            .draggable(
+                vertical,
+                Orientation.Vertical,
+                onDragStopped = { velocity ->
+                    if (drop.value > dismissPx || velocity > 2200f) {
+                        drop.animateTo(screenH, tween(180))
+                        onCollapse()
+                    } else drop.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+                },
+            )
+    ) {
+        BlurredBackdrop(state.artwork, accent)
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.padding(top = 6.dp).size(width = 40.dp, height = 5.dp).background(Color.White.copy(alpha = 0.35f), CircleShape))
+            Row(Modifier.fillMaxWidth().padding(top = 0.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onCollapse, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Outlined.KeyboardArrowDown, "Collapse", Modifier.size(32.dp))
                 }
@@ -99,11 +170,12 @@ fun NowPlayingScreen(container: AppContainer, onCollapse: () -> Unit) {
             }
 
             Spacer(Modifier.weight(0.6f))
-            CoverImage(
-                state.artwork,
-                Modifier.fillMaxWidth().widthIn(max = 420.dp),
-                shape = RoundedCornerShape(12.dp),
-                iconSize = 96.dp,
+            ArtworkPager(
+                artwork = state.artwork,
+                playing = state.isPlaying,
+                hasNext = state.hasNext,
+                onNext = player::next,
+                onPrevious = player::previous,
             )
             Spacer(Modifier.weight(0.5f))
 
@@ -127,7 +199,7 @@ fun NowPlayingScreen(container: AppContainer, onCollapse: () -> Unit) {
                     Icon(
                         if (fav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                         if (fav) "Remove from Favourites" else "Add to Favourites",
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = if (fav) FavouriteRed else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(30.dp),
                     )
                 }
@@ -226,4 +298,54 @@ fun NowPlayingScreen(container: AppContainer, onCollapse: () -> Unit) {
 
     if (showQueue) QueueSheet(container, onDismiss = { showQueue = false })
     if (showSleep) SleepTimerSheet(container.sleepTimer, sleep, onDismiss = { showSleep = false })
+    }
+}
+
+/**
+ * The cover: swipe it left for the next song, right for the previous one. It shrinks a little
+ * while paused and springs back when playing, so the state reads at a glance.
+ */
+@Composable
+private fun ArtworkPager(artwork: String?, playing: Boolean, hasNext: Boolean, onNext: () -> Unit, onPrevious: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    val slide = remember { Animatable(0f) }
+    var width by remember { mutableFloatStateOf(1f) }
+    val scale by animateFloatAsState(if (playing) 1f else 0.86f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow), label = "art")
+    val drag = rememberDraggableState { d -> scope.launch { slide.snapTo(slide.value + d) } }
+    CoverImage(
+        artwork,
+        Modifier.fillMaxWidth()
+            .widthIn(max = 420.dp)
+            .onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
+            .graphicsLayer {
+                translationX = slide.value
+                scaleX = scale
+                scaleY = scale
+                rotationZ = slide.value / width * 6f
+                alpha = 1f - (kotlin.math.abs(slide.value) / width).coerceIn(0f, 0.7f)
+                shadowElevation = 24.dp.toPx() * scale
+                shape = RoundedCornerShape(14.dp)
+                clip = false
+            }
+            .draggable(
+                drag,
+                Orientation.Horizontal,
+                onDragStopped = { velocity ->
+                    val v = slide.value
+                    val next = v < -width * 0.25f || velocity < -1800f
+                    val prev = v > width * 0.25f || velocity > 1800f
+                    if (next && hasNext || prev) {
+                        haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                        val out = if (next) -width * 1.2f else width * 1.2f
+                        slide.animateTo(out, tween(150))
+                        if (next) onNext() else onPrevious()
+                        slide.snapTo(-out)
+                    }
+                    slide.animateTo(0f, spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow))
+                },
+            ),
+        shape = RoundedCornerShape(14.dp),
+        iconSize = 96.dp,
+    )
 }

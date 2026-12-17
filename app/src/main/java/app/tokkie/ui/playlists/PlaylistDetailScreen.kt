@@ -75,6 +75,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Checklist
+import app.tokkie.ui.components.BulkAction
+import app.tokkie.ui.components.SelectionActionBar
+import app.tokkie.ui.components.SelectionLogic
+import app.tokkie.ui.components.SelectionTopBar
+import app.tokkie.ui.components.SwipeActionsBox
+import app.tokkie.ui.components.addedMessage
+import app.tokkie.ui.components.playNextSwipe
+import app.tokkie.ui.components.removeSwipe
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 private val playlistActions =
@@ -111,6 +123,14 @@ fun PlaylistDetailScreen(
     LaunchedEffect(tracks) { if (!dragging) tracks?.let { ordered = it } }
 
     var menu by remember { mutableStateOf(false) }
+    var selecting by rememberSaveable { mutableStateOf(false) }
+    var selection by rememberSaveable { mutableStateOf(emptySet<Long>()) }
+    var addingSongs by rememberSaveable { mutableStateOf(false) }
+    fun stopSelecting() {
+        selecting = false
+        selection = emptySet()
+    }
+    BackHandler(enabled = selecting) { stopSelecting() }
     var renaming by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
@@ -138,12 +158,21 @@ fun PlaylistDetailScreen(
     TrackActionsHost(container, playlistId = playlistId, onMessage = onMessage) { actions ->
         Scaffold(
             topBar = {
-                TopAppBar(
+                if (selecting) {
+                    SelectionTopBar(
+                        count = selection.size,
+                        allSelected = ordered.isNotEmpty() && selection.containsAll(ordered.map { it.id }),
+                        onClose = ::stopSelecting,
+                        onToggleAll = { selection = SelectionLogic.toggleAll(selection, ordered.map { it.id }) },
+                    )
+                } else TopAppBar(
                     colors = tokkieTopBarColors(),
                     title = {},
                     navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") } },
                     actions = {
                         if (p != null) {
+                            IconButton(onClick = { addingSongs = true }) { Icon(Icons.Outlined.Add, "Add songs") }
+                            if (ordered.isNotEmpty()) IconButton(onClick = { selecting = true }) { Icon(Icons.Outlined.Checklist, "Select songs") }
                             Box {
                                 IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, "Playlist options") }
                                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -245,6 +274,26 @@ fun PlaylistDetailScreen(
                         Spacer(Modifier.height(16.dp))
                     }
                 }
+                if (!selecting) item(key = "addsongs") {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { addingSongs = true }.padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(56.dp),
+                        ) {
+                            Icon(Icons.Outlined.Add, null, Modifier.padding(16.dp))
+                        }
+                        Spacer(Modifier.width(16.dp))
+                        Column {
+                            Text("Add songs", style = MaterialTheme.typography.bodyLarge)
+                            Text("Pick from your library", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
                 if (tracks != null && ordered.isEmpty()) {
                     item(key = "empty") {
                         EmptyState(
@@ -261,6 +310,14 @@ fun PlaylistDetailScreen(
                 }
                 items(ordered, key = { it.id }) { track ->
                     ReorderableItem(reorderState, key = track.id) { isDragging ->
+                        SwipeActionsBox(
+                            start = playNextSwipe { actions.handle(track, TrackAction.PlayNext) },
+                            end = removeSwipe(if (p.isBuiltIn) "Unfavourite" else "Remove") {
+                                actions.handle(track, TrackAction.RemoveFromPlaylist)
+                                onMessage(if (p.isBuiltIn) "Removed from Favourites" else "Removed from ${p.name}")
+                            },
+                            enabled = !selecting && !isDragging,
+                        ) {
                         Surface(
                             color = if (isDragging) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface,
                             shadowElevation = if (isDragging) 8.dp else 0.dp,
@@ -269,9 +326,17 @@ fun PlaylistDetailScreen(
                                 track = track,
                                 isCurrent = player.currentTrackId == track.id,
                                 actions = playlistActions,
-                                onClick = { container.player.play(ordered, ordered.indexOf(track)) },
+                                onClick = {
+                                    if (selecting) selection = SelectionLogic.toggle(selection, track.id)
+                                    else container.player.play(ordered, ordered.indexOf(track))
+                                },
                                 onFavorite = { scope.launch { library.toggleFavorite(track.id) } },
                                 onAction = { actions.handle(track, it) },
+                                selected = if (selecting) track.id in selection else null,
+                                onLongClick = {
+                                    selecting = true
+                                    selection = SelectionLogic.toggle(selection, track.id)
+                                },
                                 trailing = {
                                     IconButton(
                                         onClick = {},
@@ -295,10 +360,37 @@ fun PlaylistDetailScreen(
                                 },
                             )
                         }
+                        }
                     }
                 }
+                if (selecting) item(key = "selpad") { Spacer(Modifier.height(88.dp)) }
             }
         }
+        if (selecting) {
+            Box(Modifier.fillMaxSize().padding(bottom = contentPadding.calculateBottomPadding()), contentAlignment = Alignment.BottomCenter) {
+                SelectionActionBar(
+                    count = selection.size,
+                    actions = listOf(BulkAction.AddToPlaylist, BulkAction.PlayNext, BulkAction.AddToQueue, BulkAction.RemoveFromPlaylist, BulkAction.Delete),
+                    onAction = { a -> actions.handleMany(ordered.filter { it.id in selection }, a, onDone = ::stopSelecting) },
+                )
+            }
+        }
+    }
+
+    if (addingSongs && p != null) {
+        AddSongsSheet(
+            container = container,
+            playlistName = p.name,
+            alreadyIn = ordered.map { it.id }.toSet(),
+            onDismiss = { addingSongs = false },
+            onAdd = { ids ->
+                addingSongs = false
+                scope.launch {
+                    val added = library.addManyToPlaylist(playlistId, ids)
+                    onMessage(addedMessage(added, ids.size, p.name))
+                }
+            },
+        )
     }
 
     if (renaming && p != null) {

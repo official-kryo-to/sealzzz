@@ -1,5 +1,6 @@
 package app.tokkie.ui.arcade
 
+import app.tokkie.ui.theme.ScopedTheme
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import androidx.core.view.WindowCompat
@@ -149,7 +150,7 @@ fun TrackGameScreen(
         }
     }
 
-    MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+    ScopedTheme(scheme) {
         GameScaffold(title = title, onClose = onExit) {
             when (val b = beats) {
                 BeatsState.Loading -> CenterMessage("Listening for the beat…", track?.title, busy = true)
@@ -205,6 +206,8 @@ private fun TrackGameRunHost(
             GameRenderLoop(run, clock, sampler, colors, density) { completed -> view.post { ending = completed } }
                 .also { it.lastT = -offset.toLong() }
         }
+    loop.steady60 = container.prefs.gameSteady60.collectAsStateWithLifecycle().value
+    loop.showFps = container.prefs.gameShowFps.collectAsStateWithLifecycle().value
 
     DisposableEffect(Unit) {
         sampler.start()

@@ -1,5 +1,6 @@
 package app.tokkie.ui.arcade
 
+import app.tokkie.ui.theme.InkFor
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -66,6 +67,7 @@ fun GameScaffold(
     hud: @Composable () -> Unit = {},
     content: @Composable BoxScope.() -> Unit,
 ) {
+    InkFor(MaterialTheme.colorScheme) {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) { Icon(Icons.Outlined.Close, "Quit") }
@@ -75,6 +77,7 @@ fun GameScaffold(
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Box(Modifier.weight(1f).fillMaxWidth(), content = content)
+    }
     }
 }
 

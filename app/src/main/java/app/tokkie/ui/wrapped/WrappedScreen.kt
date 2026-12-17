@@ -176,7 +176,7 @@ fun WrappedScreen(container: AppContainer, onClose: () -> Unit) {
         controller?.isAppearanceLightStatusBars = ink == Day
         onDispose { if (before != null) controller.isAppearanceLightStatusBars = before }
     }
-    CompositionLocalProvider(LocalInk provides ink) {
+    CompositionLocalProvider(LocalInk provides ink, androidx.compose.material3.LocalContentColor provides ink.fg) {
         Box(
             Modifier.fillMaxSize()
                 .background(ink.bg)

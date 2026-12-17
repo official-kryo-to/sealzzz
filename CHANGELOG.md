@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.6.0 — 2026-12-17
+
+### Added
+- **Swipe like Apple Music.**
+  - Swipe a song right to play it next, or left to add it to the queue. Inside a playlist,
+    swiping left removes the song; in the queue, it removes the entry.
+  - On the mini player, swipe left or right to skip, and swipe up to open Now Playing.
+  - On Now Playing, drag down anywhere to close it, and swipe the cover to change songs.
+- **Select several songs at once.** Long-press a song (or tap the checklist icon) to start
+  selecting. From the bar at the bottom you can add the songs to a playlist, play them next,
+  queue them, favourite them, remove them from the playlist or delete them.
+- **Add songs to a playlist from your library.** A playlist has *Add songs* (the + at the top and
+  a row above the list). It lists your whole library with search; tick as many songs as you like
+  and add them in one go. Songs already in the playlist are marked.
+- **Calibrate audio sync by ear** (Arcade → Audio sync). Tap along to clicks for about 15 seconds
+  and Tokkie measures how late your headphones or speakers play sound. This is the usual cause of
+  games feeling laggy with Bluetooth earbuds.
+- Arcade → Audio sync also has **Steady 60 fps** (on by default) and **Show frame rate**.
+
+### Changed
+- **Now Playing is always dark**, over a blurred wash of the cover's colours. The cover shrinks
+  slightly while paused, and a filled heart is red.
+- Games on 90/120 Hz screens run at a steady 60 fps by default: they ask the display for 60 Hz and
+  draw every other frame, which halves the work. The player position is now read as one sample,
+  so a frame can't mix a new position with an old timestamp. Beat Drop and Wave Rider no longer
+  build new gradient shaders every frame.
+
+### Fixed
+- **Black on black and white on white.** Now Playing and the games drew their text and icons in
+  the default black, because nothing set the text colour there, so they were invisible in dark
+  mode. Every screen now sets its own text colour. The games' colour scheme was also only
+  partly dark: on a phone in light mode, game cards and buttons kept light backgrounds under
+  white text. It is now fully dark.
+
 ## 1.5.0 — 2026-12-08
 
 ### Added

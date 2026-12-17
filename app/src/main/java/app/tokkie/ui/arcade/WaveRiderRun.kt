@@ -19,8 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
@@ -62,6 +60,7 @@ class WaveRiderRun(private val setup: TrackGameSetup) : TrackGameRun() {
     override val over get() = deadAt != Long.MAX_VALUE && now > deadAt + 900
     private var now = 0L
     private var slamAt = Long.MIN_VALUE / 2
+    private val groundGlow = GlowBrush()
 
     override fun done(t: Long) = session.resolvedCount == course.size && t > lastMs + 1200
 
@@ -155,11 +154,7 @@ class WaveRiderRun(private val setup: TrackGameSetup) : TrackGameRun() {
             }
 
             // Ground, with a glow that beats and ticks on the beat grid.
-            drawRect(
-                Brush.verticalGradient(listOf(Color.Transparent, accent.copy(alpha = 0.10f + 0.12f * pulse)), startY = groundY - h * 0.25f, endY = groundY),
-                Offset(0f, groundY - h * 0.25f),
-                Size(w, h * 0.25f),
-            )
+            drawRect(groundGlow.get(accent, groundY - h * 0.25f, groundY), Offset(0f, groundY - h * 0.25f), Size(w, h * 0.25f), alpha = 0.10f + 0.12f * pulse)
             drawLine(fg, Offset(0f, groundY), Offset(w, groundY), 1.5f.dp.toPx() + 1.5f.dp.toPx() * pulse)
             var k = grid.indexAt(t - (px / msToPx).toLong())
             while (true) {
